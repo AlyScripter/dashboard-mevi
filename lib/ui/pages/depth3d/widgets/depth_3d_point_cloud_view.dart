@@ -125,6 +125,10 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   StreamSubscription<Map<String, dynamic>>? _bevFrameSub;
   StreamSubscription<Map<int, Color>>? _classColorSub;
   StreamSubscription<Map<String, BevObjectStyle>>? _objectStyleSub;
+  StreamSubscription<bool>? _connectionSub;
+  Timer? _staleTimer;
+
+  static const Duration _streamTimeout = Duration(seconds: 3);
 
   final ValueNotifier<CamCloudFrame?> _camCloud = ValueNotifier(null);
   final ValueNotifier<_BevFrameOverlayData?> _bevOverlay = ValueNotifier(null);
@@ -148,23 +152,24 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     super.initState();
     final ros = RosService();
 
+    // Only keep static palette/style metadata cached (sent once at stream start).
+    // Do NOT load stale point-cloud/frame cache so re-entering this page after
+    // stream stops or disconnects always starts clean (WAITING).
     _classColors.value = ros.bevClassColorMap ?? const {};
     _objectStyles.value = ros.bevObjectStyle ?? const {};
-    _camCloud.value = ros.lastBevCamCloud;
-    final lastBev = ros.lastBevFrame;
-    if (lastBev != null) {
-      _bevOverlay.value = _parseBevOverlay(lastBev);
-    }
 
     _camCloudSub = ros.bevCamCloudStream.listen((frame) {
-      if (mounted) _camCloud.value = frame;
+      if (!mounted) return;
+      _camCloud.value = frame;
+      _resetStaleTimer();
     });
     _bevFrameSub = ros.bevFrameStream.listen((frame) {
       if (!mounted) return;
       final parsed = _parseBevOverlay(frame);
       if (parsed != null) {
-        // Hold last _camCloud when /bev/frame arrives faster than /bev/camcloud.
+        // Hold last _camCloud while stream is active and /bev/frame arrives faster.
         _bevOverlay.value = parsed;
+        _resetStaleTimer();
       }
     });
     _classColorSub = ros.bevClassColorMapStream.listen((cmap) {
@@ -173,14 +178,32 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     _objectStyleSub = ros.bevObjectStyleStream.listen((styles) {
       if (mounted) _objectStyles.value = styles;
     });
+    _connectionSub = ros.connectionStream.listen((connected) {
+      if (!connected) _clearStreamData();
+    });
+  }
+
+  void _resetStaleTimer() {
+    _staleTimer?.cancel();
+    _staleTimer = Timer(_streamTimeout, _clearStreamData);
+  }
+
+  void _clearStreamData() {
+    _staleTimer?.cancel();
+    _staleTimer = null;
+    if (!mounted) return;
+    if (_camCloud.value != null) _camCloud.value = null;
+    if (_bevOverlay.value != null) _bevOverlay.value = null;
   }
 
   @override
   void dispose() {
+    _staleTimer?.cancel();
     _camCloudSub?.cancel();
     _bevFrameSub?.cancel();
     _classColorSub?.cancel();
     _objectStyleSub?.cancel();
+    _connectionSub?.cancel();
     _camCloud.dispose();
     _bevOverlay.dispose();
     _cam.dispose();
@@ -984,8 +1007,10 @@ class _Depth3dPainter extends CustomPainter {
       _drawWireframeBoxes(canvas, camera, bev.boxes);
     }
 
-    // 4. Ego RGB XYZ coordinate axes at (0, 0, 0)
-    _drawEgoAxes(canvas, camera);
+    // 4. Ego RGB XYZ coordinate axes at (0, 0, 0) — only when stream data is active
+    if (cc != null || bev != null) {
+      _drawEgoAxes(canvas, camera);
+    }
   }
 
   void _drawCamCloud(

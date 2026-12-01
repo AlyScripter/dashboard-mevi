@@ -869,6 +869,8 @@ class RosService {
       error: error,
     );
     _isConnected = false;
+    _lastBevFrameCache = null;
+    _lastBevCamCloudCache = null;
     _subscribedTopics.clear(); // Clear subscribed topics on error
     _safeAdd<bool>(_connectionController, false);
 
@@ -881,6 +883,8 @@ class RosService {
   void _handleConnectionClosed() {
     _log('🔌 WebSocket connection closed', level: 'WARNING');
     _isConnected = false;
+    _lastBevFrameCache = null;
+    _lastBevCamCloudCache = null;
     _subscribedTopics.clear(); // Clear subscribed topics on close
     _safeAdd<bool>(_connectionController, false);
 
