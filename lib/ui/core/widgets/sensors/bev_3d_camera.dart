@@ -16,8 +16,8 @@ class ProjectedPoint {
 
 /// Mode sudut pandang kamera untuk visualisasi BEV 3D.
 enum BevCameraMode {
-  chase('Kamera ikut'),
-  free('Bebas');
+  chase('Follow Cam'),
+  free('Free Orbit');
 
   final String label;
   const BevCameraMode(this.label);

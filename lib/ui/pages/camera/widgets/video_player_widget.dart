@@ -111,7 +111,7 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black,
+      color: const Color(0xFF0A0D12),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -158,8 +158,12 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
               icon: const Icon(LucideIcons.refreshCw, size: 16),
               label: const Text('Retry'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue.shade600,
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ],
@@ -228,7 +232,7 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
                 max: duration.inMilliseconds
                     .toDouble()
                     .clamp(1, double.infinity),
-                activeColor: Colors.blue.shade400,
+                activeColor: const Color(0xFF60A5FA),
                 inactiveColor: Colors.white24,
                 onChanged: (value) {
                   _controller?.seekTo(Duration(milliseconds: value.toInt()));
@@ -244,8 +248,9 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
                 Text(
                   '${_formatDuration(position)} / ${_formatDuration(duration)}',
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: Color(0xFF94A3B8),
                     fontSize: 12,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
 
@@ -289,33 +294,27 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
 
   Widget _buildBadge() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.purple.shade600,
-        borderRadius: BorderRadius.circular(6),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha:0.3),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: const Color(0xFF141922).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
       ),
-      child: Row(
+      child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             LucideIcons.video,
             size: 14,
-            color: Colors.white,
+            color: Color(0xFF60A5FA),
           ),
-          const SizedBox(width: 6),
-          const Text(
+          SizedBox(width: 6),
+          Text(
             'Video Playback',
             style: TextStyle(
-              color: Colors.white,
+              color: Color(0xFFF1F5F9),
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

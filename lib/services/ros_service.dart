@@ -869,6 +869,8 @@ class RosService {
       error: error,
     );
     _isConnected = false;
+    _currentSpeed = 0.0;
+    _safeAdd<double>(_speedometerRosController, 0.0);
     _lastBevFrameCache = null;
     _lastBevCamCloudCache = null;
     _subscribedTopics.clear(); // Clear subscribed topics on error
@@ -883,6 +885,8 @@ class RosService {
   void _handleConnectionClosed() {
     _log('🔌 WebSocket connection closed', level: 'WARNING');
     _isConnected = false;
+    _currentSpeed = 0.0;
+    _safeAdd<double>(_speedometerRosController, 0.0);
     _lastBevFrameCache = null;
     _lastBevCamCloudCache = null;
     _subscribedTopics.clear(); // Clear subscribed topics on close

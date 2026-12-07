@@ -7,15 +7,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'package:dashboardmevi/core/theme/colors.dart';
 import 'package:dashboardmevi/model/cam_cloud_frame.dart';
 import 'package:dashboardmevi/services/ros_service.dart';
 
 /// Color modes for `/bev/camcloud` rendering.
 enum Depth3dColorMode {
   rgbObject('RGB'),
-  semantic('Semantik'),
-  height('Tinggi');
+  semantic('Semantic'),
+  height('Height');
 
   final String label;
   const Depth3dColorMode(this.label);
@@ -120,6 +119,25 @@ class Depth3dPointCloudView extends StatefulWidget {
   State<Depth3dPointCloudView> createState() => _Depth3dPointCloudViewState();
 }
 
+/// Default per-class box styles matching `fase10_stream.py` (`/bev/object_style`).
+/// Used as fallback when Flutter connects after the one-shot `/bev/object_style`
+/// message was already published at stream startup; overridden immediately if
+/// `/bev/object_style` arrives from ROS.
+const Map<String, BevObjectStyle> _defaultObjectStyles = {
+  'Car': BevObjectStyle(label: 'Mobil', color: Color(0xFF7B2CBF), clsId: 4),
+  'Person': BevObjectStyle(label: 'Orang', color: Color(0xFFE00000), clsId: 5),
+  'Motorcycle': BevObjectStyle(
+    label: 'Motor',
+    color: Color(0xFF1E88E5),
+    clsId: 4,
+  ),
+  'Bicycle': BevObjectStyle(
+    label: 'Sepeda',
+    color: Color(0xFF00ACC1),
+    clsId: 4,
+  ),
+};
+
 class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   StreamSubscription<CamCloudFrame>? _camCloudSub;
   StreamSubscription<Map<String, dynamic>>? _bevFrameSub;
@@ -141,7 +159,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   );
   final ValueNotifier<Map<int, Color>> _classColors = ValueNotifier(const {});
   final ValueNotifier<Map<String, BevObjectStyle>> _objectStyles = ValueNotifier(
-    const {},
+    _defaultObjectStyles,
   );
 
   final _Depth3dScratch _scratch = _Depth3dScratch();
@@ -156,7 +174,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     // Do NOT load stale point-cloud/frame cache so re-entering this page after
     // stream stops or disconnects always starts clean (WAITING).
     _classColors.value = ros.bevClassColorMap ?? const {};
-    _objectStyles.value = ros.bevObjectStyle ?? const {};
+    _objectStyles.value = ros.bevObjectStyle ?? _defaultObjectStyles;
 
     _camCloudSub = ros.bevCamCloudStream.listen((frame) {
       if (!mounted) return;
@@ -352,23 +370,23 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Menunggu stream /bev/camcloud & /bev/frame',
+                              'Waiting for /bev/camcloud & /bev/frame',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                                 color: isLight
                                     ? const Color(0xFF475569)
-                                    : Colors.white.withValues(alpha: 0.55),
+                                    : const Color(0xFF94A3B8),
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Drag untuk orbit 3D · Scroll/Pinch untuk zoom',
+                              'Drag to orbit · Scroll or pinch to zoom',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isLight
                                     ? const Color(0xFF94A3B8)
-                                    : Colors.white.withValues(alpha: 0.35),
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -407,10 +425,19 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   }
 
   Widget _buildStatusPill(bool isLight) {
-    final panelBg = isLight ? Colors.white : AppColors.glassSurfaceAlt;
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
     final panelBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
 
     return ValueListenableBuilder<CamCloudFrame?>(
       valueListenable: _camCloud,
@@ -422,72 +449,38 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
             final dotColor =
                 isLive ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
             final liveTextColor = isLive
-                ? (isLight ? const Color(0xFF15803D) : const Color(0xFF4ADE80))
-                : (isLight ? const Color(0xFFB45309) : const Color(0xFFFBBF24));
-            final liveBgColor = isLive
-                ? (isLight ? const Color(0xFFDCFCE7) : const Color(0x2A10B981))
-                : (isLight ? const Color(0xFFFEF3C7) : const Color(0x2AF59E0B));
+                ? (isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9))
+                : (isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8));
             final idx = cc?.idx ?? bev?.frameIdx;
             final camPts = cc?.count ?? 0;
             final boxCount = bev?.boxes.length ?? 0;
 
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: panelBg,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: panelBorder, width: 1.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: isLight
-                        ? const Color(0x0C0F172A)
-                        : AppColors.glassBlueGlow.withValues(alpha: 0.1),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+                boxShadow: panelShadows,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: liveBgColor,
-                      borderRadius: BorderRadius.circular(9),
+                      color: dotColor,
+                      shape: BoxShape.circle,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: dotColor,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: dotColor.withValues(alpha: 0.6),
-                                blurRadius: 5,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isLive ? 'LIVE' : 'WAITING',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: liveTextColor,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    isLive ? 'Live' : 'Waiting',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: liveTextColor,
                     ),
                   ),
                   if (idx != null) ...[
@@ -495,26 +488,25 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                     Text(
                       '#$idx',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                         color: isLight
                             ? const Color(0xFF0F172A)
-                            : AppColors.glassTextPrimary,
+                            : const Color(0xFFF1F5F9),
                       ),
                     ),
                   ],
                   _pillDivider(isLight),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Text(
-                      'Cam $camPts · Box $boxCount',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: isLight
-                            ? const Color(0xFF475569)
-                            : AppColors.glassTextSecondary,
-                      ),
+                  Text(
+                    'Cam $camPts · Box $boxCount',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: isLight
+                          ? const Color(0xFF64748B)
+                          : const Color(0xFF94A3B8),
                     ),
                   ),
                 ],
@@ -532,36 +524,37 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
         margin: const EdgeInsets.symmetric(horizontal: 8),
         color: isLight
             ? const Color(0xFFE2E8F0)
-            : Colors.white.withValues(alpha: 0.14),
+            : Colors.white.withValues(alpha: 0.08),
       );
 
   Widget _buildControlPanel(bool isLight) {
-    final panelBg = isLight ? Colors.white : AppColors.glassSurfaceAlt;
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
     final panelBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
 
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: panelBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: panelBorder, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: isLight
-                ? const Color(0x0C0F172A)
-                : AppColors.glassBlueGlow.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: panelShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 3 color modes: RGB, Semantik, Tinggi
+          // 3 color modes: RGB, Semantic, Height
           ValueListenableBuilder<Depth3dColorMode>(
             valueListenable: _colorMode,
             builder: (context, mode, _) {
@@ -575,34 +568,38 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                       onTap: () => _colorMode.value = m,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
+                          horizontal: 10,
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: selected
-                              ? const Color(0xFF2563EB)
+                              ? (isLight
+                                  ? const Color(0xFF2563EB)
+                                  : const Color(0xFFF1F5F9))
                               : (isLight
-                                  ? const Color(0xFFF1F5F9)
-                                  : Colors.white.withValues(alpha: 0.06)),
-                          borderRadius: BorderRadius.circular(8),
+                                  ? const Color(0xFFF8FAFC)
+                                  : Colors.white.withValues(alpha: 0.05)),
+                          borderRadius: BorderRadius.circular(6),
                           border: Border.all(
                             color: selected
-                                ? const Color(0xFF3B82F6)
+                                ? Colors.transparent
                                 : (isLight
                                     ? const Color(0xFFE2E8F0)
-                                    : Colors.white.withValues(alpha: 0.10)),
+                                    : Colors.white.withValues(alpha: 0.08)),
                           ),
                         ),
                         child: Text(
                           m.label,
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
                             color: selected
-                                ? Colors.white
+                                ? (isLight
+                                    ? Colors.white
+                                    : const Color(0xFF0C0F14))
                                 : (isLight
                                     ? const Color(0xFF475569)
-                                    : AppColors.glassTextSecondary),
+                                    : const Color(0xFF94A3B8)),
                           ),
                         ),
                       ),
@@ -640,7 +637,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                   _layerChip(
                     'WP',
                     l.showWaypoints,
-                    const Color(0xFFFFA726),
+                    const Color(0xFF00B0FF),
                     isLight,
                     () => _layers.value =
                         l.copyWith(showWaypoints: !l.showWaypoints),
@@ -663,26 +660,29 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   ) {
     final activeBg = isLight
         ? const Color(0xFFF8FAFC)
-        : Colors.white.withValues(alpha: 0.12);
+        : Colors.white.withValues(alpha: 0.08);
     final activeBorder = isLight
         ? const Color(0xFFCBD5E1)
-        : Colors.white.withValues(alpha: 0.24);
+        : Colors.white.withValues(alpha: 0.16);
     final inactiveBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : Colors.white.withValues(alpha: 0.08);
-    final activeText = isLight ? const Color(0xFF0F172A) : Colors.white;
-    final inactiveText = isLight ? const Color(0xFF94A3B8) : Colors.white38;
-    final inactiveDot = isLight ? const Color(0xFFCBD5E1) : Colors.white24;
+        : Colors.white.withValues(alpha: 0.06);
+    final activeText =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+    final inactiveText =
+        isLight ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final inactiveDot =
+        isLight ? const Color(0xFFCBD5E1) : Colors.white.withValues(alpha: 0.2);
 
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: active ? activeBg : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(color: active ? activeBorder : inactiveBorder),
           ),
           child: Row(
@@ -696,12 +696,12 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                   color: active ? dotColor : inactiveDot,
                 ),
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
                   color: active ? activeText : inactiveText,
                 ),
               ),
@@ -714,39 +714,48 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
 
   Widget _buildResetPovButton(bool isLight) {
     return Tooltip(
-      message: 'Reset Sudut Pandang Kamera',
+      message: 'Reset Camera POV',
       child: GestureDetector(
         onTap: () => _cam.value = const _OrbitCam(),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: isLight ? Colors.white : AppColors.glassSurfaceAlt,
-            borderRadius: BorderRadius.circular(10),
+            color: isLight ? Colors.white : const Color(0xFF141922),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isLight
                   ? const Color(0xFFE2E8F0)
-                  : AppColors.glassBlueBorder.withValues(alpha: 0.35),
+                  : Colors.white.withValues(alpha: 0.08),
             ),
+            boxShadow: isLight
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0A0F172A),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 LucideIcons.focus,
-                size: 14,
+                size: 16,
                 color: isLight
                     ? const Color(0xFF2563EB)
-                    : const Color(0xFF7DB4FF),
+                    : const Color(0xFF60A5FA),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 'Reset POV',
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                   color: isLight
                       ? const Color(0xFF0F172A)
-                      : AppColors.glassTextPrimary,
+                      : const Color(0xFFF1F5F9),
                 ),
               ),
             ],
@@ -958,11 +967,6 @@ class _Depth3dPainter extends CustomPainter {
     ..strokeWidth = 1.4
     ..strokeJoin = StrokeJoin.round;
 
-  final Paint _wpPaint = Paint()
-    ..color = const Color(0xFFFFA726)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.2;
-
   final Paint _axisPaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.2
@@ -997,9 +1001,9 @@ class _Depth3dPainter extends CustomPainter {
       _drawCamCloud(canvas, camera, cc, mode);
     }
 
-    // 2. Optional waypoints from /bev/frame wp
+    // 2. Optional waypoints from /bev/frame wp (BEV cyan ribbon style)
     if (lyr.showWaypoints && bev != null && bev.waypoints.length >= 4) {
-      _drawWaypoints(canvas, camera, bev.waypoints);
+      _drawWaypoints(canvas, size, camera, bev.waypoints);
     }
 
     // 3. Colored 3D wireframe bounding boxes + class labels from /bev/frame obj
@@ -1348,25 +1352,151 @@ class _Depth3dPainter extends CustomPainter {
     }
   }
 
-  void _drawWaypoints(Canvas canvas, _Camera3d camera, Float32List wp) {
+  void _drawWaypoints(
+    Canvas canvas,
+    Size size,
+    _Camera3d camera,
+    Float32List wp,
+  ) {
     final count = wp.length ~/ 2;
     if (count < 2) return;
-    final path = Path();
-    bool started = false;
+
+    const double ribbonHalfWidth = 0.85;
+    const double wpZ = -0.2;
+
+    final leftPts = <Offset>[];
+    final rightPts = <Offset>[];
+    final centerX = <double>[];
+    final centerY = <double>[];
+    final tangX = <double>[];
+    final tangY = <double>[];
+
     for (int i = 0; i < count; i++) {
-      final p = camera.project(wp[i * 2], wp[i * 2 + 1], -0.2);
-      if (p == null) {
-        started = false;
-        continue;
-      }
-      if (!started) {
-        path.moveTo(p.dx, p.dy);
-        started = true;
-      } else {
-        path.lineTo(p.dx, p.dy);
+      final x = wp[i * 2];
+      final y = wp[i * 2 + 1];
+
+      final prevIdx = i > 0 ? i - 1 : i;
+      final nextIdx = i < count - 1 ? i + 1 : i;
+      var tx = wp[nextIdx * 2] - wp[prevIdx * 2];
+      var ty = wp[nextIdx * 2 + 1] - wp[prevIdx * 2 + 1];
+      final tLen = math.sqrt(tx * tx + ty * ty);
+      if (tLen < 1e-5) continue;
+      tx /= tLen;
+      ty /= tLen;
+
+      // Left-hand normal in LiDAR XY plane (+x forward, +y left)
+      final nx = -ty;
+      final ny = tx;
+
+      final pL = camera.project(
+        x + nx * ribbonHalfWidth,
+        y + ny * ribbonHalfWidth,
+        wpZ,
+      );
+      final pR = camera.project(
+        x - nx * ribbonHalfWidth,
+        y - ny * ribbonHalfWidth,
+        wpZ,
+      );
+      if (pL == null || pR == null) continue;
+
+      leftPts.add(pL);
+      rightPts.add(pR);
+      centerX.add(x);
+      centerY.add(y);
+      tangX.add(tx);
+      tangY.add(ty);
+    }
+
+    if (leftPts.length < 2) return;
+
+    // 1. Translucent cyan ribbon fill (matching BEV page, light/dark aware)
+    final ribbonPath = Path()..moveTo(leftPts.first.dx, leftPts.first.dy);
+    for (int i = 1; i < leftPts.length; i++) {
+      ribbonPath.lineTo(leftPts[i].dx, leftPts[i].dy);
+    }
+    for (int i = rightPts.length - 1; i >= 0; i--) {
+      ribbonPath.lineTo(rightPts[i].dx, rightPts[i].dy);
+    }
+    ribbonPath.close();
+
+    final ribbonPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: [
+          const Color(0xFF00E5FF).withValues(alpha: isLight ? 0.42 : 0.50),
+          const Color(0xFF0091EA).withValues(alpha: isLight ? 0.24 : 0.30),
+          const Color(0xFF0091EA).withValues(alpha: isLight ? 0.08 : 0.12),
+        ],
+        stops: const [0.0, 0.70, 1.0],
+      ).createShader(Rect.fromLTRB(0, 0, size.width, size.height));
+    canvas.drawPath(ribbonPath, ribbonPaint);
+
+    // 2. Crisp cyan left, right, and far-end borders
+    final borderPaint = Paint()
+      ..color = const Color(0xFF00B0FF).withValues(alpha: isLight ? 0.88 : 0.95)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeJoin = StrokeJoin.round;
+
+    final leftBorder = Path()..moveTo(leftPts.first.dx, leftPts.first.dy);
+    final rightBorder = Path()..moveTo(rightPts.first.dx, rightPts.first.dy);
+    for (int i = 1; i < leftPts.length; i++) {
+      leftBorder.lineTo(leftPts[i].dx, leftPts[i].dy);
+      rightBorder.lineTo(rightPts[i].dx, rightPts[i].dy);
+    }
+    canvas.drawPath(leftBorder, borderPaint);
+    canvas.drawPath(rightBorder, borderPaint);
+    canvas.drawLine(leftPts.last, rightPts.last, borderPaint);
+
+    // 3. Directional chevron arrows along the ribbon centerline
+    final chevronPaint = Paint()
+      ..color = isLight
+          ? const Color(0xFF0284C7).withValues(alpha: 0.70)
+          : Colors.white.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    double accumDist = 0.0;
+    double nextChevronDist = 2.5;
+    for (int i = 1; i < centerX.length; i++) {
+      final dx = centerX[i] - centerX[i - 1];
+      final dy = centerY[i] - centerY[i - 1];
+      accumDist += math.sqrt(dx * dx + dy * dy);
+      if (accumDist >= nextChevronDist) {
+        nextChevronDist += 3.5;
+        final cx = centerX[i];
+        final cy = centerY[i];
+        final tx = tangX[i];
+        final ty = tangY[i];
+        final nx = -ty;
+        final ny = tx;
+
+        const chevHalfW = 0.36;
+        const chevBack = 0.32;
+        final tip = camera.project(cx + tx * 0.15, cy + ty * 0.15, wpZ);
+        final leftWing = camera.project(
+          cx - tx * chevBack + nx * chevHalfW,
+          cy - ty * chevBack + ny * chevHalfW,
+          wpZ,
+        );
+        final rightWing = camera.project(
+          cx - tx * chevBack - nx * chevHalfW,
+          cy - ty * chevBack - ny * chevHalfW,
+          wpZ,
+        );
+        if (tip != null && leftWing != null && rightWing != null) {
+          final chevPath = Path()
+            ..moveTo(leftWing.dx, leftWing.dy)
+            ..lineTo(tip.dx, tip.dy)
+            ..lineTo(rightWing.dx, rightWing.dy);
+          canvas.drawPath(chevPath, chevronPaint);
+        }
       }
     }
-    canvas.drawPath(path, _wpPaint);
   }
 
   void _drawEgoAxes(Canvas canvas, _Camera3d camera) {

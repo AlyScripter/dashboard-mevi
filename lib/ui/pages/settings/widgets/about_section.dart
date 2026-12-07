@@ -1,14 +1,7 @@
 import 'package:flutter/material.dart';
-// import 'package:lucide_icons_flutter/lucide_icons_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../../core/theme/colors.dart';
 
 /// About Section for Settings Page
-///
-/// REVISI: style light mode ditambahkan — background card jadi putih,
-/// border/shadow tipis, dan teks/ikon/divider di dalamnya menyesuaikan
-/// jadi warna gelap supaya tetap kontras, senada dengan kartu "Data
-/// Source" di sebelahnya. Dark mode tidak berubah sama sekali.
 class AboutSection extends StatelessWidget {
   const AboutSection({super.key});
 
@@ -16,48 +9,41 @@ class AboutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    final cardBg = isLight ? Colors.white : AppColors.glassNavyTint;
+    final cardBg = isLight ? Colors.white : const Color(0xFF141922);
     final cardBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.65);
-    final cardShadow = isLight
-        ? const Color(0x0A0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
     final textPrimary = isLight
         ? const Color(0xFF0F172A)
-        : AppColors.glassTextPrimary;
+        : const Color(0xFFF1F5F9);
     final textSecondary = isLight
         ? const Color(0xFF64748B)
-        : AppColors.glassTextSecondary;
+        : const Color(0xFF94A3B8);
     final dividerClr = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassDivider;
-    final accentBlue = isLight
-        ? const Color(0xFF2563EB)
-        : const Color(0xFF7DB4FF);
-    final iconBoxBg = isLight
-        ? const Color(0xFFEFF6FF)
-        : const Color(0x1A7DB4FF);
+        : Colors.white.withValues(alpha: 0.08);
     final chipBg = isLight
         ? const Color(0xFFF8FAFC)
-        : AppColors.glassSurfaceAlt;
+        : Colors.white.withValues(alpha: 0.04);
     final chipBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassDivider;
+        : Colors.white.withValues(alpha: 0.08);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cardBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: cardShadow,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isLight
+            ? const [
+                BoxShadow(
+                  color: Color(0x080F172A),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,27 +51,19 @@ class AboutSection extends StatelessWidget {
           // Header
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: iconBoxBg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(LucideIcons.info, size: 18, color: accentBlue),
-              ),
-              const SizedBox(width: 12),
+              Icon(LucideIcons.info, size: 16, color: textSecondary),
+              const SizedBox(width: 8),
               Text(
                 'About',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: textPrimary,
-                  letterSpacing: -0.2,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           // App Info
           _buildInfoRow(
@@ -102,18 +80,18 @@ class AboutSection extends StatelessWidget {
             textSecondary,
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Divider(color: dividerClr, height: 1),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
           // Hardware Info
-          _buildSubsectionTitle('Connected Hardware', textSecondary),
-          const SizedBox(height: 10),
+          _buildSubsectionTitle('Connected hardware', textSecondary),
+          const SizedBox(height: 8),
           _buildHardwareGrid(textPrimary, textSecondary, chipBg, chipBorder),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Divider(color: dividerClr, height: 1),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
           // Credits
           _buildSubsectionTitle('Development', textSecondary),
@@ -219,12 +197,11 @@ class AboutSection extends StatelessWidget {
 
   Widget _buildSubsectionTitle(String title, Color textSecondary) {
     return Text(
-      title.toUpperCase(),
+      title,
       style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
         color: textSecondary,
-        letterSpacing: 0.8,
       ),
     );
   }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/theme/colors.dart';
 
 class ChartContainer extends StatelessWidget {
   final IconData icon;
@@ -23,24 +22,24 @@ class ChartContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    // ── Edaca / Modern Autonomous Dashboard Card Style ──
-    final cardColor = isLight ? Colors.white : AppColors.glassSurface;
+    final cardColor = isLight ? Colors.white : const Color(0xFF141922);
     final cardBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.45);
-    final cardShadow = isLight
-        ? const Color(0x0A0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
+    final cardShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x080F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
 
-    final badgeBg = isLight
-        ? (iconBadgeBg ?? const Color(0xFFEFF6FF))
-        : (iconColor?.withValues(alpha: 0.16) ?? const Color(0x1A7DB4FF));
-    final iconClr = isLight
-        ? (iconColor ?? const Color(0xFF2563EB))
-        : (iconColor ?? const Color(0xFF7DB4FF));
-    final titleClr = isLight
-        ? const Color(0xFF0F172A)
-        : AppColors.glassTextPrimary;
+    final iconClr =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final titleClr =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
 
     return Container(
       width: double.infinity,
@@ -48,15 +47,9 @@ class ChartContainer extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cardBorder, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: cardShadow,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: cardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,23 +57,14 @@ class ChartContainer extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 18, color: iconClr),
-              ),
-              const SizedBox(width: 10),
+              Icon(icon, size: 16, color: iconClr),
+              const SizedBox(width: 8),
               Text(
                 title,
                 style: TextStyle(
                   color: titleClr,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const Spacer(),

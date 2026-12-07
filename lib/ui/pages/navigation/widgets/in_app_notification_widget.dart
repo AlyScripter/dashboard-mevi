@@ -67,19 +67,23 @@ class CenterNotificationCard extends StatelessWidget {
         }
 
         // Warna kartu sesuai tema
-        final cardBg = isDark ? const Color(0xFF121622) : Colors.white;
+        final cardBg = isDark ? const Color(0xFF141922) : Colors.white;
         final borderColor = isDark
-            ? accentColor.withValues(alpha: 0.45)
-            : accentColor.withValues(alpha: 0.38);
-        final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+            ? Colors.white.withValues(alpha: 0.10)
+            : const Color(0xFFE2E8F0);
+        final titleColor = isDark
+            ? const Color(0xFFF1F5F9)
+            : const Color(0xFF0F172A);
         final textColor = isDark
             ? (title != null && title!.isNotEmpty
-                ? Colors.white70
-                : Colors.white)
+                ? const Color(0xFF94A3B8)
+                : const Color(0xFFF1F5F9))
             : (title != null && title!.isNotEmpty
                 ? const Color(0xFF475569)
                 : const Color(0xFF1E293B));
-        final closeIconColor = isDark ? Colors.white38 : Colors.black38;
+        final closeIconColor = isDark
+            ? const Color(0xFF94A3B8)
+            : const Color(0xFF64748B);
 
         final screenWidth = MediaQuery.sizeOf(context).width;
         final isFullHD = screenWidth >= 1900;
@@ -93,46 +97,42 @@ class CenterNotificationCard extends StatelessWidget {
               maxWidth: maxCardWidth,
             ),
             margin: const EdgeInsets.symmetric(horizontal: 24),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: borderColor, width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: accentColor.withValues(alpha: isDark ? 0.22 : 0.16),
-                  blurRadius: 18,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderColor, width: 1.0),
+              boxShadow: isDark
+                  ? null
+                  : const [
+                      BoxShadow(
+                        color: Color(0x120F172A),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Badge Icon
+                // Semantic Icon
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: badgeBgColor,
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
                     child: Icon(
                       iconData,
                       color: accentColor,
-                      size: 20,
+                      size: 16,
                     ),
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
                 // Text Konten
                 Flexible(
                   child: Column(
@@ -143,10 +143,9 @@ class CenterNotificationCard extends StatelessWidget {
                         Text(
                           title!,
                           style: TextStyle(
-                            fontSize: isFullHD ? 14.5 : 13.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: isFullHD ? 14.0 : 13.0,
+                            fontWeight: FontWeight.w600,
                             color: titleColor,
-                            letterSpacing: -0.2,
                           ),
                         ),
                         const SizedBox(height: 2),

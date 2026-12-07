@@ -1140,26 +1140,26 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    final outerColor = isLight ? Colors.white : AppColors.glassSurface;
+    final outerColor = isLight ? Colors.white : const Color(0xFF141922);
     final outerBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
-    final outerShadow = isLight
-        ? const Color(0x0A0F172A)
-        : AppColors.glassBlueGlow.withValues(alpha: 0.08);
+        : Colors.white.withValues(alpha: 0.08);
+    final outerShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x080F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
 
     return Container(
       decoration: BoxDecoration(
         color: outerColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: outerBorder, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: outerShadow,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: outerShadows,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -1169,14 +1169,14 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
               children: [
                 _useMapView ? _buildMapView() : _buildCustomView(isLight),
                 Positioned(
-                  bottom: 16,
-                  left: 16,
+                  bottom: 12,
+                  left: 12,
                   child: _buildControlPanel(isLight),
                 ),
-                Positioned(bottom: 16, right: 16, child: _buildLegend(isLight)),
+                Positioned(bottom: 12, right: 12, child: _buildLegend(isLight)),
                 if (!_useMapView)
                   Positioned(
-                    bottom: 16,
+                    bottom: 12,
                     left: 0,
                     right: 0,
                     child: Align(
@@ -1193,43 +1193,48 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
   }
 
   Widget _buildControlPanel(bool isLight) {
-    final panelBg = isLight ? Colors.white : AppColors.glassSurfaceAlt;
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
     final panelBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
-    final iconClr = isLight ? const Color(0xFF2563EB) : AppColors.glassBlueBorder;
-    final textClr = isLight ? const Color(0xFF0F172A) : AppColors.glassTextPrimary;
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
+    final iconClr =
+        isLight ? const Color(0xFF2563EB) : const Color(0xFF60A5FA);
+    final textClr =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
 
     return GestureDetector(
       onTap: _toggleMapView,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: panelBg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: panelBorder, width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: isLight ? const Color(0x0C0F172A) : AppColors.glassBlueGlow.withValues(alpha: 0.1),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          boxShadow: panelShadows,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               _useMapView ? LucideIcons.radar : LucideIcons.map,
-              size: 17,
+              size: 16,
               color: iconClr,
             ),
             const SizedBox(width: 8),
             Text(
               _useMapView ? 'Custom View' : 'Map View',
               style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
                 color: textClr,
               ),
             ),
@@ -1240,38 +1245,41 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
   }
 
   Widget _buildLegend(bool isLight) {
-    final panelBg = isLight ? Colors.white : AppColors.glassSurfaceAlt;
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
     final panelBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: panelBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: panelBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isLight ? const Color(0x0C0F172A) : AppColors.glassBlueGlow.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: panelShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildLegendItem('Reference', const Color(0xFF16A34A), isLight),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           _buildLegendItem('Actual', const Color(0xFF2563EB), isLight),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           _buildLegendItem('Deviation', const Color(0xFFD97706), isLight),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           _buildLegendItem(
             'Vehicle',
-            isLight ? const Color(0xFF64748B) : AppColors.glassTextSecondary,
+            isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
             isLight,
           ),
         ],
@@ -1280,26 +1288,32 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
   }
 
   Widget _buildZoomControls(bool isLight) {
-    final panelBg = isLight ? Colors.white : AppColors.glassSurfaceAlt;
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
     final panelBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
-    final textClr = isLight ? const Color(0xFF0F172A) : AppColors.glassTextPrimary;
-    final dividerClr = isLight ? const Color(0xFFE2E8F0) : AppColors.glassDivider;
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
+    final textClr =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+    final dividerClr = isLight
+        ? const Color(0xFFE2E8F0)
+        : Colors.white.withValues(alpha: 0.08);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: panelBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: panelBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isLight ? const Color(0x0C0F172A) : AppColors.glassBlueGlow.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: panelShadows,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1311,15 +1325,16 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
               '${_zoomLevel.toStringAsFixed(1)}x',
               style: TextStyle(
                 color: textClr,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
           _buildZoomButton(LucideIcons.plus, _zoomIn, isLight),
-          const SizedBox(width: 6),
-          Container(width: 1, height: 18, color: dividerClr),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
+          Container(width: 1, height: 16, color: dividerClr),
+          const SizedBox(width: 4),
           _buildZoomButton(LucideIcons.maximize2, _resetZoom, isLight),
         ],
       ),
@@ -1330,26 +1345,24 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
     return GestureDetector(
       onTap: onPressed,
       child: Container(
-        width: 30,
-        height: 30,
+        width: 28,
+        height: 28,
         decoration: BoxDecoration(
           color: isLight
-              ? const Color(0xFFF1F5F9)
-              : Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(8),
+              ? const Color(0xFFF8FAFC)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: isLight
                 ? const Color(0xFFE2E8F0)
-                : AppColors.glassBlueBorder.withValues(alpha: 0.3),
+                : Colors.white.withValues(alpha: 0.08),
             width: 1,
           ),
         ),
         child: Icon(
           icon,
           size: 14,
-          color: isLight
-              ? const Color(0xFF334155)
-              : AppColors.glassTextPrimary,
+          color: isLight ? const Color(0xFF475569) : const Color(0xFF94A3B8),
         ),
       ),
     );
@@ -1360,15 +1373,15 @@ class _ROSTrajectoryWidgetState extends State<ROSTrajectoryWidget>
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 10,
-          height: 10,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
         Text(
           label,
           style: TextStyle(
-            color: isLight ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+            color: isLight ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),

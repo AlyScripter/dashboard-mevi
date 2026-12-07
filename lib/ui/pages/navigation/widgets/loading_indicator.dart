@@ -9,25 +9,38 @@ class LoadingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!isLoading) return const SizedBox.shrink();
 
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final bgColor = isLight ? Colors.white : const Color(0xFF141922);
+    final borderColor = isLight
+        ? const Color(0xFFE2E8F0)
+        : Colors.white.withValues(alpha: 0.08);
+    final accentColor = isLight
+        ? const Color(0xFF2563EB)
+        : const Color(0xFF60A5FA);
+
     return Center(
       child: Container(
-        width: 60,
-        height: 60,
+        width: 52,
+        height: 52,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.9),
+          color: bgColor,
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(color: borderColor, width: 1),
+          boxShadow: isLight
+              ? const [
+                  BoxShadow(
+                    color: Color(0x0A0F172A),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
-        child: const Padding(
-          padding: EdgeInsets.all(10.0),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.blueAccent),
+            strokeWidth: 2.5,
+            valueColor: AlwaysStoppedAnimation<Color>(accentColor),
           ),
         ),
       ),

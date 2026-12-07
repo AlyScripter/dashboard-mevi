@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../../core/theme/colors.dart';
 
 /// Center on car button.
-/// THEME-AWARE: putih bersih + border biru tipis di light mode,
-/// navy gelap + border biru neon di dark mode — selaras dengan
-/// heading HUD, search bar, dan pill "Tentukan destinasi Anda".
 class CenterOnCarButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String tooltip;
@@ -26,17 +22,13 @@ class CenterOnCarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    // --- THEME-AWARE COLORS (Edaca style) ---
-    final bgColor = isLight ? Colors.white : AppColors.glassNavyTint;
+    final bgColor = isLight ? Colors.white : const Color(0xFF141922);
     final borderColor = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.85);
-    final shadowColor = isLight
-        ? const Color(0x0C0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
     final defaultIconColor = isLight
         ? const Color(0xFF2563EB)
-        : const Color(0xFF7DB4FF);
+        : const Color(0xFF60A5FA);
 
     // Responsive sizing for Full HD
     final screenWidth = MediaQuery.of(context).size.width;
@@ -44,9 +36,9 @@ class CenterOnCarButton extends StatelessWidget {
     final isFullHD = screenWidth >= 1900 && screenHeight >= 1000;
 
     final buttonSize = size ?? (isFullHD ? 44.0 : 40.0);
-    final icon = iconSize ?? (isFullHD ? 19.0 : 17.5);
+    final icon = iconSize ?? (isFullHD ? 18.0 : 16.0);
     final iconColor = color ?? defaultIconColor;
-    final borderRadiusValue = 13.0;
+    const borderRadiusValue = 12.0;
 
     return Tooltip(
       message: tooltip,
@@ -64,13 +56,15 @@ class CenterOnCarButton extends StatelessWidget {
               color: bgColor,
               borderRadius: BorderRadius.circular(borderRadiusValue),
               border: Border.all(color: borderColor, width: 1.0),
-              boxShadow: [
-                BoxShadow(
-                  color: shadowColor,
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: isLight
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x0A0F172A),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
             alignment: Alignment.center,
             child: Icon(LucideIcons.crosshair, size: icon, color: iconColor),

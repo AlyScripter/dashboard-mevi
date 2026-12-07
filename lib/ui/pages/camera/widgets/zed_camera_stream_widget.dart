@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:dashboardmevi/services/data_source_service.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 
 class ZedCameraStreamWidget extends StatefulWidget {
   final String? streamUrl;
@@ -528,33 +527,13 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        // REVISI: dulu polos Colors.black — sekarang disamakan dengan
-        // tema "glass hitam-biru" panel kiri (gradient gelap navy).
-        // Border/shadow sekarang opsional (showOwnBorder) dan radiusnya
-        // memakai widget.borderRadius, supaya saat dibungkus frame lain
-        // (CameraPage) radiusnya bisa disamakan persis dan tidak dobel
-        // border dengan lengkungan yang berbeda ("putus" di sudut).
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF12161F), Color(0xFF0A0D13)],
-        ),
+        color: const Color(0xFF0A0D12),
         borderRadius: BorderRadius.circular(widget.borderRadius),
         border: widget.showOwnBorder
             ? Border.all(
-                color: AppColors.glassBlueBorder.withValues(alpha: 0.55),
-                width: 1.2,
+                color: Colors.white.withValues(alpha: 0.08),
+                width: 1.0,
               )
-            : null,
-        boxShadow: widget.showOwnBorder
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  spreadRadius: 2,
-                  offset: const Offset(0, 4),
-                ),
-              ]
             : null,
       ),
       child: ClipRRect(
@@ -566,19 +545,22 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
 
             if (_isConnecting || (!_isConnected && _errorMessage.isNotEmpty))
               Container(
-                color: Colors.black.withValues(alpha: 0.7),
+                color: const Color(0xFF0A0D12).withValues(alpha: 0.8),
                 child: Center(child: _buildStatusWidget()),
               ),
 
-            // Combined status badge: [ROS/USB Toggle] • ZED • Status • FPS
+            // Combined status badge: [ROS/USB Toggle] • Status • FPS
             Positioned(
               top: 12,
               left: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFF141922).withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -601,25 +583,25 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
                         margin: const EdgeInsets.symmetric(horizontal: 8),
                         width: 1,
                         height: 12,
-                        color: Colors.white24,
+                        color: Colors.white.withValues(alpha: 0.12),
                       ),
                     ],
                     // Status indicator dot
                     Container(
-                      width: 8,
-                      height: 8,
+                      width: 6,
+                      height: 6,
                       decoration: BoxDecoration(
                         color: _getStatusColor(),
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 6),
                     Text(
                       _getStatusText(),
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFF1F5F9),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     // FPS (if connected)
@@ -628,15 +610,15 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
                         margin: const EdgeInsets.symmetric(horizontal: 8),
                         width: 1,
                         height: 12,
-                        color: Colors.white24,
+                        color: Colors.white.withValues(alpha: 0.12),
                       ),
                       Text(
                         '$_fps FPS',
                         style: const TextStyle(
-                          color: Colors.greenAccent,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'monospace',
+                          color: Color(0xFF34D399),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -651,15 +633,18 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
+                  color: const Color(0xFF141922).withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
                 ),
                 child: Text(
                   Uri.parse(_streamUrl).host,
                   style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 9,
-                    fontFamily: 'monospace',
+                    color: Color(0xFF94A3B8),
+                    fontSize: 10,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -679,25 +664,16 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
       );
     }
 
-    // REVISI: dulu Colors.grey.shade900 polos — sekarang gradient
-    // gelap-navy yang sama dengan panel kiri, ikon & aksen biru neon,
-    // supaya konsisten dengan tema "glass hitam-biru" dashboard.
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF12161F), Color(0xFF0A0D13)],
-        ),
-      ),
+      color: const Color(0xFF0A0D12),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.videocam_off,
-              size: 64,
-              color: AppColors.glassBlueBorder.withValues(alpha: 0.65),
+              size: 48,
+              color: Colors.white.withValues(alpha: 0.25),
             ),
             const SizedBox(height: 8),
             Text(
@@ -801,17 +777,17 @@ class _ZedCameraStreamWidgetState extends State<ZedCameraStreamWidget> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.blue : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? const Color(0xFF2563EB) : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: Colors.white,
+            color: isSelected ? Colors.white : const Color(0xFF94A3B8),
             fontSize: 10,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
       ),

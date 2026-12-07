@@ -14,7 +14,6 @@ import 'widgets/charts/speed_chart.dart';
 import 'widgets/charts/imu_chart.dart';
 import 'widgets/navigation/simple_trajectory_widget.dart';
 import 'utils/data_utils.dart';
-import '../../../core/theme/colors.dart';
 
 class DataPage extends StatefulWidget {
   const DataPage({super.key});
@@ -170,7 +169,7 @@ class _DataPageState extends State<DataPage> with TickerProviderStateMixin {
   }
 
   Widget _buildDotIndicator(bool isLight) {
-    return Container(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -178,37 +177,28 @@ class _DataPageState extends State<DataPage> with TickerProviderStateMixin {
           final isActive = _currentPageIndex == index;
           final activeDotColor = isLight
               ? const Color(0xFF2563EB)
-              : const Color(0xFF7DB4FF);
+              : const Color(0xFF60A5FA);
           final inactiveDotColor = isLight
               ? const Color(0xFFCBD5E1)
-              : Colors.white.withValues(alpha: 0.25);
+              : Colors.white.withValues(alpha: 0.20);
 
           return GestureDetector(
             onTap: () {
               _pageController.animateToPage(
                 index,
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeInOut,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
               );
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
+              duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: isActive ? 22 : 7,
-              height: 7,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: isActive ? 20 : 6,
+              height: 6,
               decoration: BoxDecoration(
                 color: isActive ? activeDotColor : inactiveDotColor,
-                borderRadius: BorderRadius.circular(4),
-                boxShadow: isActive && !isLight
-                    ? [
-                        BoxShadow(
-                          color: activeDotColor.withValues(alpha: 0.5),
-                          blurRadius: 6,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : null,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
           );
@@ -316,23 +306,13 @@ class _DataPageState extends State<DataPage> with TickerProviderStateMixin {
         final isLight = Theme.of(context).brightness == Brightness.light;
 
         return Container(
-          // REVISI: light mode → putih bersih; dark mode → navy gelap seperti semula.
-          decoration: BoxDecoration(
-            gradient: isLight
-                ? null
-                : const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF12161F), Color(0xFF0A0D13)],
-                  ),
-            color: isLight ? const Color(0xFFF8FAFC) : null,
-          ),
-          padding: const EdgeInsets.only(left: 12, right: 12, top: 10, bottom: 6),
+          color: isLight ? const Color(0xFFF8FAFC) : const Color(0xFF0C0F14),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const DataPageHeader(isConnected: true),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               SensorStatusRow(
                 currentSpeed: currentSpeed,
                 frontDistance: frontDistance,
@@ -340,7 +320,7 @@ class _DataPageState extends State<DataPage> with TickerProviderStateMixin {
                 imuYaw: imuYaw,
                 batterySoc: batterySoc,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -348,28 +328,28 @@ class _DataPageState extends State<DataPage> with TickerProviderStateMixin {
                   Text(
                     _getPageTitle(_currentPageIndex),
                     style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                       color: isLight
                           ? const Color(0xFF0F172A)
-                          : AppColors.glassTextPrimary,
+                          : const Color(0xFFF1F5F9),
                     ),
                   ),
                   _buildDotIndicator(isLight),
                   Text(
                     '${_currentPageIndex + 1} / $_totalPages',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                       color: isLight
                           ? const Color(0xFF64748B)
-                          : AppColors.glassTextSecondary,
+                          : const Color(0xFF94A3B8),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
 
               // PageView with visualizations
               Expanded(

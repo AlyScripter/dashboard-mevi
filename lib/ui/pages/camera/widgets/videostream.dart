@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 
 class LocalUvcWidget extends StatefulWidget {
   final BoxFit fit;
@@ -301,32 +300,13 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        // REVISI: gradient gelap-navy (tema glass hitam-biru) alih-alih
-        // Colors.black polos, dan radius/border sekarang bisa diatur dari
-        // luar (widget.borderRadius, widget.showOwnBorder) supaya saat
-        // dibungkus CameraPage lengkungannya sama persis dan tidak dobel
-        // border dengan radius berbeda.
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF12161F), Color(0xFF0A0D13)],
-        ),
+        color: const Color(0xFF0A0D12),
         borderRadius: BorderRadius.circular(widget.borderRadius),
         border: widget.showOwnBorder
             ? Border.all(
-                color: AppColors.glassBlueBorder.withValues(alpha: 0.55),
-                width: 1.2,
+                color: Colors.white.withValues(alpha: 0.08),
+                width: 1.0,
               )
-            : null,
-        boxShadow: widget.showOwnBorder
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.30),
-                  blurRadius: 8,
-                  spreadRadius: 2,
-                  offset: const Offset(0, 4),
-                ),
-              ]
             : null,
       ),
       child: ClipRRect(
@@ -338,22 +318,22 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
 
             if (widget.showControls)
               Positioned(
-                top: 10,
-                left: 10,
-                right: 10,
+                top: 12,
+                left: 12,
+                right: 12,
                 child: _buildTopControls(context),
               ),
 
             if (_isInitializing || _hasError)
               Container(
-                color: Colors.black.withValues(alpha: 0.70),
+                color: const Color(0xFF0A0D12).withValues(alpha: 0.80),
                 child: Center(child: _buildStatus()),
               ),
 
             // Source toggle (ROS/USB) & Badge - positioned at bottom right
             Positioned(
-              bottom: 10,
-              right: 10,
+              bottom: 12,
+              right: 12,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -374,21 +354,15 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
   Widget _buildVideo() {
     if (_renderer.srcObject == null || !_renderer.renderVideo) {
       return Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF12161F), Color(0xFF0A0D13)],
-          ),
-        ),
+        color: const Color(0xFF0A0D12),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.videocam_off,
-                size: 64,
-                color: AppColors.glassBlueBorder.withValues(alpha: 0.65),
+                size: 48,
+                color: Colors.white.withValues(alpha: 0.25),
               ),
               const SizedBox(height: 8),
               Text(
@@ -436,15 +410,15 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
 
   Widget _buildTopControls(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+        color: const Color(0xFF141922).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.usb, color: Colors.white70, size: 16),
+          const Icon(Icons.usb, color: Color(0xFF94A3B8), size: 16),
           const SizedBox(width: 8),
 
           // Dropdown device
@@ -452,7 +426,7 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 isExpanded: true,
-                dropdownColor: Colors.grey.shade900,
+                dropdownColor: const Color(0xFF141922),
                 value:
                     _selectedDeviceId != null &&
                         _videoDevices.any(
@@ -555,20 +529,22 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
   }) {
     return InkWell(
       onTap: () => onTap(),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: value ? Colors.green.withValues(alpha: 0.85) : Colors.white10,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+          color: value
+              ? const Color(0xFF2563EB)
+              : Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: value ? Colors.white : const Color(0xFF94A3B8),
             fontSize: 11,
-            fontWeight: FontWeight.bold,
+            fontWeight: value ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
       ),
@@ -663,32 +639,28 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
         : Colors.green;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+        color: const Color(0xFF141922).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            _hasError
-                ? Icons.videocam_off
-                : _isInitializing
-                ? Icons.hourglass_empty
-                : Icons.videocam,
-            size: 14,
-            color: color,
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
           Text(
             '$text • $host',
             style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-              fontFamily: 'monospace',
-              fontWeight: FontWeight.bold,
+              color: Color(0xFFF1F5F9),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -701,8 +673,9 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFF141922).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -731,17 +704,17 @@ class _LocalUvcWidgetState extends State<LocalUvcWidget> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.blue : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? const Color(0xFF2563EB) : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: Colors.white,
+            color: isSelected ? Colors.white : const Color(0xFF94A3B8),
             fontSize: 10,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
       ),

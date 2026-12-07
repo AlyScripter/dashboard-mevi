@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../model/location.dart';
 import '../../../../data/locations_data.dart';
 import '../../../../services/trip_service.dart';
-import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_controller.dart';
 import 'search_results_widget.dart';
 import 'in_app_notification_widget.dart';
@@ -54,27 +53,27 @@ class _NavTheme {
     required this.chipTextColor,
   });
 
-  // ── Mode gelap: sama persis dengan sebelumnya ──────────────────────────────
+  // ── Mode gelap: quiet instrumental surface ─────────────────────────────────
   static const dark = _NavTheme(
-    containerBg: AppColors.glassNavyTint,
-    containerBorder: AppColors.glassBlueBorder,
-    iconColor: Color(0xFF7DB4FF),
-    hintColor: AppColors.glassTextSecondary,
-    textColor: AppColors.glassTextPrimary,
+    containerBg: Color(0xFF141922),
+    containerBorder: Color(0x14FFFFFF),
+    iconColor: Color(0xFF94A3B8),
+    hintColor: Color(0xFF94A3B8),
+    textColor: Color(0xFFF1F5F9),
     clearBtnBg: Color(0x14FFFFFF),
-    clearBtnIcon: AppColors.glassTextSecondary,
-    shadow: Color(0x59000000),
-    dialogBg: AppColors.glassSurface,
-    dialogBorder: AppColors.glassBlueBorder,
-    dialogTitleColor: AppColors.glassTextPrimary,
-    dialogBodyColor: AppColors.glassTextPrimary,
-    dialogSubColor: AppColors.glassTextSecondary,
-    dialogDetailBg: AppColors.glassSurfaceAlt,
-    dialogDetailBorder: AppColors.glassDivider,
-    chipBg: AppColors.glassSurface,
-    chipBorder: AppColors.glassDivider,
-    chipIconColor: Color(0xFF7DB4FF),
-    chipTextColor: AppColors.glassTextSecondary,
+    clearBtnIcon: Color(0xFF94A3B8),
+    shadow: Color(0x00000000),
+    dialogBg: Color(0xFF141922),
+    dialogBorder: Color(0x14FFFFFF),
+    dialogTitleColor: Color(0xFFF1F5F9),
+    dialogBodyColor: Color(0xFFF1F5F9),
+    dialogSubColor: Color(0xFF94A3B8),
+    dialogDetailBg: Color(0x0AFFFFFF),
+    dialogDetailBorder: Color(0x14FFFFFF),
+    chipBg: Color(0x0AFFFFFF),
+    chipBorder: Color(0x14FFFFFF),
+    chipIconColor: Color(0xFF60A5FA),
+    chipTextColor: Color(0xFF94A3B8),
   );
 
   // ── Mode terang: clean white + subtle border + slate typography (Edaca style) ──
@@ -264,9 +263,9 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
 
     final barHeight = isFullHD ? 48.0 : 44.0;
     final barWidth = isFullHD ? 420.0 : 360.0;
-    final iconSize = isFullHD ? 19.0 : 17.5;
+    final iconSize = isFullHD ? 18.0 : 16.0;
     final fontSize = isFullHD ? 13.5 : 12.5;
-    final borderRadius = 16.0;
+    const borderRadius = 12.0;
 
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appThemeMode,
@@ -301,13 +300,15 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                     color: t.containerBorder,
                     width: 1.0,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark ? const Color(0x33000000) : const Color(0x0C0F172A),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  boxShadow: isDark
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: Color(0x0A0F172A),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -332,7 +333,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                               setState(() => _showSearchResults = true);
                             }
                           },
-                          cursorColor: isDark ? const Color(0xFF7DB4FF) : const Color(0xFF2563EB),
+                          cursorColor: isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
                           textAlignVertical: TextAlignVertical.center,
                           strutStyle: StrutStyle(
                             fontSize: fontSize,
@@ -345,7 +346,6 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                               color: t.hintColor,
                               fontSize: fontSize,
                               fontWeight: FontWeight.w400,
-                              letterSpacing: -0.2,
                               height: 1.2,
                             ),
                             border: InputBorder.none,
@@ -356,7 +356,6 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                             color: t.textColor,
                             fontSize: fontSize,
                             fontWeight: FontWeight.w500,
-                            letterSpacing: -0.2,
                             height: 1.2,
                           ),
                         ),
@@ -423,35 +422,25 @@ class _ConfirmDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: t.dialogBg,
       surfaceTintColor: Colors.transparent,
-      elevation: 8,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: t.dialogBorder.withValues(alpha: 0.35),
-          width: 1,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: t.dialogBorder, width: 1),
       ),
       title: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: t.dialogBorder.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              LucideIcons.navigation,
-              size: 20,
-              color: t.chipIconColor,
-            ),
+          Icon(
+            LucideIcons.navigation,
+            size: 18,
+            color: t.chipIconColor,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Konfirmasi Perjalanan',
               style: TextStyle(
                 color: t.dialogTitleColor,
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -494,11 +483,12 @@ class _ConfirmDialog extends StatelessWidget {
           label: const Text('Mulai Perjalanan'),
           onPressed: () => Navigator.of(context).pop(true),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1565C0),
+            backgroundColor: const Color(0xFF2563EB),
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
           ),
         ),
@@ -518,12 +508,10 @@ class _LoadingDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: t.dialogBg,
       surfaceTintColor: Colors.transparent,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: t.dialogBorder.withValues(alpha: 0.25),
-          width: 1,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: t.dialogBorder, width: 1),
       ),
       content: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),

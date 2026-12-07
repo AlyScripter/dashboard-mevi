@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dashboardmevi/ui/pages/navigation/bloc/navigation_cubit.dart';
 import 'package:dashboardmevi/services/ros_service.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 
 class HeadingHUD extends StatelessWidget {
   final double? headingOverride;
@@ -21,21 +20,19 @@ class HeadingHUD extends StatelessWidget {
 
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    // --- THEME-AWARE COLORS (Edaca Style) ---
-    final bgColor = isLight ? Colors.white : AppColors.glassNavyTint;
+    final bgColor = isLight ? Colors.white : const Color(0xFF141922);
     final borderColor = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.85);
-    final shadowColor = isLight
-        ? const Color(0x0C0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
     final textPrimary = isLight
         ? const Color(0xFF0F172A)
-        : AppColors.glassTextPrimary;
+        : const Color(0xFFF1F5F9);
     final textSecondary = isLight
         ? const Color(0xFF64748B)
-        : AppColors.glassTextSecondary;
-    final iconColor = isLight ? const Color(0xFF2563EB) : const Color(0xFF7DB4FF);
+        : const Color(0xFF94A3B8);
+    final iconColor = isLight
+        ? const Color(0xFF2563EB)
+        : const Color(0xFF60A5FA);
 
     final data = MediaQuery.of(context);
     final screenWidth = data.size.width;
@@ -50,14 +47,14 @@ class HeadingHUD extends StatelessWidget {
 
     final double rightPos = isLaptop ? 40.0 : (isTablet ? 30.0 : 20.0);
     final double topPos = isLaptop ? 96.0 : (isTablet ? 80.0 : 72.0);
-    final double iconSize = isLaptop ? 22.0 : (isTablet ? 18.0 : 15.0);
+    final double iconSize = isLaptop ? 20.0 : (isTablet ? 18.0 : 16.0);
     final double horizontalPadding = isLaptop ? 12.0 : (isTablet ? 10.0 : 8.0);
-    final double verticalPadding = isLaptop ? 10.0 : (isTablet ? 8.0 : 6.0);
-    final double containerWidth = isLaptop ? 105.0 : (isTablet ? 90.0 : 78.0);
-    final double fontSizeHeading = isLaptop ? 18.0 : (isTablet ? 15.0 : 12.0);
-    final double fontSizeCardinal = isLaptop ? 12.0 : (isTablet ? 11.0 : 10.0);
-    final double spacing = isLaptop ? 8.0 : (isTablet ? 7.0 : 6.0);
-    final double borderRadiusValue = isLaptop ? 14.0 : (isTablet ? 12.0 : 10.0);
+    final double verticalPadding = isLaptop ? 8.0 : (isTablet ? 8.0 : 6.0);
+    final double containerWidth = isLaptop ? 100.0 : (isTablet ? 88.0 : 76.0);
+    final double fontSizeHeading = isLaptop ? 16.0 : (isTablet ? 14.0 : 12.0);
+    final double fontSizeCardinal = isLaptop ? 11.0 : (isTablet ? 10.0 : 10.0);
+    final double spacing = 8.0;
+    const double borderRadiusValue = 12.0;
 
     return Positioned(
       right: rightPos,
@@ -83,18 +80,19 @@ class HeadingHUD extends StatelessWidget {
             constraints: BoxConstraints(
               minWidth: containerWidth,
             ),
-            // THEME-AWARE: putih bersih di light mode, navy gelap di dark mode (Edaca style)
             decoration: BoxDecoration(
               color: bgColor,
               borderRadius: BorderRadius.circular(borderRadiusValue),
               border: Border.all(color: borderColor, width: 1.0),
-              boxShadow: [
-                BoxShadow(
-                  color: shadowColor,
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: isLight
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x0A0F172A),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -115,10 +113,10 @@ class HeadingHUD extends StatelessWidget {
                     Text(
                       '${heading.toStringAsFixed(0)}°',
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: textPrimary,
                         fontSize: fontSizeHeading,
-                        letterSpacing: -0.3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
@@ -126,7 +124,7 @@ class HeadingHUD extends StatelessWidget {
                       style: TextStyle(
                         color: textSecondary,
                         fontSize: fontSizeCardinal,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],

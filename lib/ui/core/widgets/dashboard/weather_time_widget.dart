@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:dashboardmevi/config/api_keys.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 
 class WeatherTimeWidget extends StatefulWidget {
   const WeatherTimeWidget({
@@ -136,22 +135,16 @@ class _WeatherTimeWidgetState extends State<WeatherTimeWidget> {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    // --- THEME-AWARE COLORS ---
-    // Konsisten dengan halaman peta: Putih bersih di tema terang, Navy di tema gelap.
-    final bgColor = isLight ? Colors.white : AppColors.glassNavyTint;
-    const Gradient? bgGradient = null;
+    final bgColor = isLight ? Colors.white : const Color(0xFF141922);
     final borderColor = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.85);
-    final shadowColor = isLight
-        ? const Color(0x0C0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
     final textPrimary = isLight
         ? const Color(0xFF0F172A)
-        : AppColors.glassTextPrimary;
+        : const Color(0xFFF1F5F9);
     final iconColor = isLight
         ? const Color(0xFF2563EB)
-        : const Color(0xFF7DB4FF);
+        : const Color(0xFF60A5FA);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -241,8 +234,9 @@ class _WeatherTimeWidgetState extends State<WeatherTimeWidget> {
               _currentTime,
               style: TextStyle(
                 fontSize: timeFont,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 color: textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             if (widget.showWeather) ...[
@@ -257,11 +251,20 @@ class _WeatherTimeWidgetState extends State<WeatherTimeWidget> {
                   ),
                 )
               else if (_hasError)
-                IconButton(
-                  icon: Icon(LucideIcons.refreshCw, size: iconSize),
-                  color: Colors.redAccent,
-                  tooltip: "Retry",
-                  onPressed: _fetchWeather,
+                Tooltip(
+                  message: 'Retry',
+                  child: InkWell(
+                    onTap: _fetchWeather,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(
+                        LucideIcons.refreshCw,
+                        size: iconSize,
+                        color: const Color(0xFFEF4444),
+                      ),
+                    ),
+                  ),
                 )
               else if (_weatherCondition != null &&
                   _temperature != null &&
@@ -274,8 +277,9 @@ class _WeatherTimeWidgetState extends State<WeatherTimeWidget> {
                     '$_weatherCondition $_temperature',
                     style: TextStyle(
                       fontSize: weatherFont,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -286,27 +290,25 @@ class _WeatherTimeWidgetState extends State<WeatherTimeWidget> {
           ],
         );
 
-        // THEME-AWARE box: gradient nav rail di compactMode+light,
-        // putih bersih di light non-compact, navy di dark.
         final box = Container(
           height: containerHeight,
           padding: EdgeInsets.symmetric(
             horizontal: horizontalPadding,
-            // vertical 0 di compactMode — height sudah fix
             vertical: widget.compactMode ? 0 : 8,
           ),
           decoration: BoxDecoration(
             color: bgColor,
-            gradient: bgGradient,
-            borderRadius: BorderRadius.circular(widget.compactMode ? 14 : 16),
+            borderRadius: BorderRadius.circular(widget.compactMode ? 10 : 12),
             border: Border.all(color: borderColor, width: 1.0),
-            boxShadow: [
-              BoxShadow(
-                color: shadowColor,
-                blurRadius: widget.compactMode ? 10 : 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: isLight
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0A0F172A),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

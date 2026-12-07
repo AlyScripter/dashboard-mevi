@@ -1,15 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 
-/// Row/column of 3 status toggle tiles (lamp / power / hazard).
-///
-/// REVISI: Mengadopsi visual style & hierarki cockpit EV modern:
-/// - Light mode: White cards saat inaktif dengan border halus (0xFFE2E8F0) dan soft shadow.
-/// - Dark mode: Dark navy cards saat inaktif.
-/// - Active Lampu & Listrik: Tech-blue gradient dengan soft glow.
-/// - Active Alert (Hazard): Warm warning red gradient dengan soft glow.
-/// - Interaktif & theme-aware di light maupun dark mode.
+/// Row/column of 3 status toggle tiles (Lights / Power / Hazard).
 class StatusIndicatorPanel extends StatefulWidget {
   final bool indicatorLampOn;
   final bool engineOn;
@@ -18,8 +10,7 @@ class StatusIndicatorPanel extends StatefulWidget {
   final Function(bool) onEngineToggle;
   final Function(bool) onHazardToggle;
 
-  /// Layout direction for the 3 tiles. Defaults to [Axis.horizontal]
-  /// (a row). Pass [Axis.vertical] to stack them top-to-bottom.
+  /// Layout direction for the 3 tiles. Defaults to [Axis.horizontal].
   final Axis direction;
 
   const StatusIndicatorPanel({
@@ -38,18 +29,6 @@ class StatusIndicatorPanel extends StatefulWidget {
 }
 
 class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
-  static const _blueGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-  );
-
-  static const _alertGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
-  );
-
   Widget _buildStatusTile({
     required BuildContext context,
     required IconData icon,
@@ -60,69 +39,57 @@ class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
   }) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    final cardBg = isLight ? Colors.white : AppColors.glassNavyTint;
-    final cardBorder = isLight
+    final inactiveBg = isLight ? Colors.white : const Color(0xFF141922);
+    final inactiveBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.65);
-    final cardShadow = isLight
-        ? const Color(0x0A0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
 
-    final textClr = active
+    final activeBg = isAlert
+        ? const Color(0xFFDC2626)
+        : (isLight ? const Color(0xFF2563EB) : const Color(0xFF1D4ED8));
+
+    final contentClr = active
         ? Colors.white
-        : (isLight ? const Color(0xFF64748B) : AppColors.glassTextSecondary);
+        : (isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8));
 
-    final LinearGradient? gradient = active
-        ? (isAlert ? _alertGradient : _blueGradient)
-        : null;
-
-    final List<BoxShadow> shadows = active
-        ? [
+    final shadows = (!active && isLight)
+        ? const [
             BoxShadow(
-              color: (isAlert ? const Color(0xFFEF4444) : const Color(0xFF2563EB))
-                  .withValues(alpha: 0.35),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
             ),
           ]
-        : [
-            BoxShadow(
-              color: cardShadow,
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ];
+        : null;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
-          width: 62,
-          height: 62,
+          width: 64,
+          height: 64,
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: gradient,
-            color: active ? null : cardBg,
-            border: active ? null : Border.all(color: cardBorder, width: 1.0),
+            borderRadius: BorderRadius.circular(12),
+            color: active ? activeBg : inactiveBg,
+            border: active ? null : Border.all(color: inactiveBorder, width: 1),
             boxShadow: shadows,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: textClr),
-              const SizedBox(height: 5),
+              Icon(icon, size: 18, color: contentClr),
+              const SizedBox(height: 6),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  color: textClr,
-                  letterSpacing: -0.1,
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: contentClr,
                 ),
               ),
             ],
@@ -138,7 +105,7 @@ class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
       _buildStatusTile(
         context: context,
         icon: LucideIcons.lightbulb,
-        label: 'Lampu',
+        label: 'Lights',
         active: widget.indicatorLampOn,
         isAlert: false,
         onTap: () => widget.onLampToggle(!widget.indicatorLampOn),
@@ -146,7 +113,7 @@ class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
       _buildStatusTile(
         context: context,
         icon: LucideIcons.zap,
-        label: 'Listrik',
+        label: 'Power',
         active: widget.engineOn,
         isAlert: false,
         onTap: () => widget.onEngineToggle(!widget.engineOn),
@@ -154,7 +121,7 @@ class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
       _buildStatusTile(
         context: context,
         icon: LucideIcons.triangleAlert,
-        label: 'Alert',
+        label: 'Hazard',
         active: widget.hazardOn,
         isAlert: true,
         onTap: () => widget.onHazardToggle(!widget.hazardOn),
@@ -166,7 +133,7 @@ class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (int i = 0; i < tiles.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
+            if (i > 0) const SizedBox(height: 8),
             tiles[i],
           ],
         ],
@@ -177,7 +144,7 @@ class _StatusIndicatorPanelState extends State<StatusIndicatorPanel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (int i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if (i > 0) const SizedBox(width: 8),
           tiles[i],
         ],
       ],

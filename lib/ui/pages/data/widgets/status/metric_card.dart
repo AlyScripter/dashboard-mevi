@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../models/metric_model.dart';
-import '../../../../../core/theme/colors.dart';
 
 class MetricCard extends StatelessWidget {
   final MetricData metric;
@@ -12,101 +11,82 @@ class MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    // ── Edaca / Modern Autonomous Dashboard Style ──
-    final cardColor = isLight ? Colors.white : AppColors.glassNavyTint;
+    final cardColor = isLight ? Colors.white : const Color(0xFF141922);
     final cardBorderColor = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.65);
-    final cardShadowColor = isLight
-        ? const Color(0x0A0F172A)
-        : Colors.black.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
+    final cardShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x080F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
 
-    final iconBg = isLight
-        ? (metric.badgeBg ?? const Color(0xFFEFF6FF))
-        : (metric.color.withValues(alpha: 0.16));
-    final iconClr = isLight
-        ? (metric.iconColor ?? metric.color)
-        : (metric.iconColor ?? AppColors.glassBlueBorder);
-
-    final labelClr = isLight
-        ? const Color(0xFF64748B)
-        : AppColors.glassTextSecondary;
-    final valueClr = isLight
-        ? const Color(0xFF0F172A)
-        : AppColors.glassTextPrimary;
-    final unitClr = isLight
-        ? const Color(0xFF94A3B8)
-        : AppColors.glassTextSecondary;
+    final iconClr =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final labelClr =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final valueClr =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+    final unitClr =
+        isLight ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cardBorderColor, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: cardShadowColor,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: cardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(metric.icon, color: iconClr, size: 16),
+          Row(
+            children: [
+              Icon(metric.icon, color: iconClr, size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  metric.label,
+                  style: TextStyle(
+                    color: labelClr,
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                metric.label,
+                metric.value,
                 style: TextStyle(
-                  color: labelClr,
-                  fontSize: 11.0,
+                  color: valueClr,
+                  fontSize: 22,
                   height: 1.1,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: -0.2,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    metric.value,
-                    style: TextStyle(
-                      color: valueClr,
-                      fontSize: 20,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    metric.unit,
-                    style: TextStyle(
-                      color: unitClr,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+              const SizedBox(width: 4),
+              Text(
+                metric.unit,
+                style: TextStyle(
+                  color: unitClr,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ],
           ),

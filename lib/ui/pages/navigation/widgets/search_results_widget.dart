@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../data/locations_data.dart';
-import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_controller.dart';
 
 // ─── Tema token untuk SearchResults ──────────────────────────────────────────
@@ -32,18 +31,18 @@ class _ResultTheme {
     required this.inkSplashColor,
   });
 
-  // ── Gelap: identik dengan sebelumnya ───────────────────────────────────────
+  // ── Gelap: quiet instrumental surface ──────────────────────────────────────
   static const dark = _ResultTheme(
-    containerBg: AppColors.glassNavyTint,
-    containerBorder: AppColors.glassBlueBorder,
-    shadow: Color(0x66000000),
-    divider: AppColors.glassDivider,
-    emptyIconColor: AppColors.glassTextSecondary,
-    emptyTextColor: AppColors.glassTextSecondary,
-    itemTitleColor: AppColors.glassTextPrimary,
-    itemSubColor: AppColors.glassTextSecondary,
-    chevronColor: AppColors.glassTextSecondary,
-    previewIconColor: Color(0xFF7DB4FF),
+    containerBg: Color(0xFF141922),
+    containerBorder: Color(0x14FFFFFF),
+    shadow: Color(0x00000000),
+    divider: Color(0x14FFFFFF),
+    emptyIconColor: Color(0xFF94A3B8),
+    emptyTextColor: Color(0xFF94A3B8),
+    itemTitleColor: Color(0xFFF1F5F9),
+    itemSubColor: Color(0xFF94A3B8),
+    chevronColor: Color(0xFF94A3B8),
+    previewIconColor: Color(0xFF60A5FA),
     inkSplashColor: Color(0x0FFFFFFF),
   );
 
@@ -174,21 +173,23 @@ class SearchResultsWidget extends StatelessWidget {
       constraints: const BoxConstraints(maxHeight: 380),
       decoration: BoxDecoration(
         color: t.containerBg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: t.containerBorder,
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark ? const Color(0x40000000) : const Color(0x140F172A),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x120F172A),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: child,
       ),
     );
@@ -290,10 +291,9 @@ class _TripResultItem extends StatelessWidget {
                   Text(
                     trip.name,
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: t.itemTitleColor,
-                      letterSpacing: -0.2,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

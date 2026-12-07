@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 // import 'package:lucide_icons/lucide_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../services/data_recorder_service.dart';
-import '../../../../../core/theme/colors.dart';
 import '../../../navigation/widgets/in_app_notification_widget.dart';
 
 class DataPageHeader extends StatefulWidget {
@@ -15,40 +14,13 @@ class DataPageHeader extends StatefulWidget {
   State<DataPageHeader> createState() => _DataPageHeaderState();
 }
 
-class _DataPageHeaderState extends State<DataPageHeader>
-    with SingleTickerProviderStateMixin {
+class _DataPageHeaderState extends State<DataPageHeader> {
   final DataRecorderService _recorderService = DataRecorderService();
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
     _recorderService.initialize();
-
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1000),
-      vsync: this,
-    );
-
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.3).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
-
-  void _updatePulseAnimation() {
-    if (_recorderService.isRecording) {
-      _pulseController.repeat(reverse: true);
-    } else {
-      _pulseController.stop();
-      _pulseController.reset();
-    }
   }
 
   void _showRecordingOptions() {
@@ -68,8 +40,8 @@ class _DataPageHeaderState extends State<DataPageHeader>
         final filename = _recorderService.currentFileName ?? 'trip.csv';
         CenterNotification.show(
           context,
-          title: 'Rekaman Disimpan',
-          message: '$filename\nLokasi: $path',
+          title: 'Recording Saved',
+          message: '$filename\nSaved to: $path',
           kind: NotificationKind.success,
           duration: const Duration(seconds: 4),
         );
@@ -79,14 +51,13 @@ class _DataPageHeaderState extends State<DataPageHeader>
       if (!success && mounted) {
         CenterNotification.show(
           context,
-          title: 'Gagal Merekam',
-          message: 'Gagal memulai perekaman. Periksa izin penyimpanan.',
+          title: 'Recording Failed',
+          message: 'Failed to start recording. Check storage permissions.',
           kind: NotificationKind.error,
           duration: const Duration(seconds: 4),
         );
       }
     }
-    _updatePulseAnimation();
   }
 
   @override
@@ -96,91 +67,96 @@ class _DataPageHeaderState extends State<DataPageHeader>
     return ListenableBuilder(
       listenable: _recorderService,
       builder: (context, _) {
-        _updatePulseAnimation();
 
-        // ── Card Styles (Edaca style) ──
-        final cardBg = isLight ? Colors.white : AppColors.glassNavyTint;
+        // Quiet neutral surface + hairline border (no neon borders or dark shadows)
+        final cardBg = isLight ? Colors.white : const Color(0xFF141922);
         final cardBorder = isLight
             ? const Color(0xFFE2E8F0)
-            : AppColors.glassBlueBorder.withValues(alpha: 0.65);
-        final cardShadow = isLight
-            ? const Color(0x0A0F172A)
-            : Colors.black.withValues(alpha: 0.35);
+            : Colors.white.withValues(alpha: 0.08);
+        final cardShadows = isLight
+            ? const [
+                BoxShadow(
+                  color: Color(0x080F172A),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ]
+            : null;
+        final textPrimary =
+            isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+        final textSecondary =
+            isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
 
         // Record states
         final isRecording = _recorderService.isRecording;
         final recBg = isRecording
-            ? (isLight ? const Color(0xFFFEF2F2) : const Color(0xFF2A0E10))
+            ? (isLight ? const Color(0xFFFEF2F2) : const Color(0xFF231316))
             : cardBg;
         final recBorder = isRecording
             ? (isLight
                 ? const Color(0xFFFCA5A5)
-                : Colors.redAccent.withValues(alpha: 0.85))
+                : const Color(0xFFEF4444).withValues(alpha: 0.35))
             : cardBorder;
 
         return Row(
           children: [
-            // ── Widget "Data Visualization" ────────────────────────────────
+            // ── Title Card: Telemetri MEVI ─────────────────────────────────
             Container(
-              height: 54,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: cardBg,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: cardBorder, width: 1.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: cardShadow,
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                boxShadow: cardShadows,
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: isLight
-                          ? const Color(0xFFEFF6FF)
-                          : const Color(0x1A7DB4FF),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(
-                      LucideIcons.chartBar,
-                      size: 19,
-                      color: isLight
-                          ? const Color(0xFF2563EB)
-                          : const Color(0xFF7DB4FF),
-                    ),
+                  Icon(
+                    LucideIcons.activity,
+                    size: 16,
+                    color: isLight
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFF60A5FA),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        'Data Visualization',
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          color: isLight
-                              ? const Color(0xFF0F172A)
-                              : AppColors.glassTextPrimary,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'MEVI Telemetry',
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: widget.isConnected
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF94A3B8),
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 2),
                       Text(
-                        'Telemetry & Analytics',
+                        'Sensors & Control Data',
                         style: TextStyle(
-                          fontSize: 10.5,
-                          height: 1.15,
-                          fontWeight: FontWeight.w500,
-                          color: isLight
-                              ? const Color(0xFF64748B)
-                              : AppColors.glassTextSecondary,
+                          fontSize: 11,
+                          height: 1.2,
+                          fontWeight: FontWeight.w400,
+                          color: textSecondary,
                         ),
                       ),
                     ],
@@ -191,98 +167,70 @@ class _DataPageHeaderState extends State<DataPageHeader>
 
             const SizedBox(width: 12),
 
-            // ── Widget "Record" ────────────────────────────────────────────
+            // ── Record Control Card ────────────────────────────────────────
             Container(
-              height: 54,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: recBg,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: recBorder, width: 1.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: cardShadow,
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                boxShadow: cardShadows,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Recording indicator with pulse animation
                   GestureDetector(
                     onTap: _toggleRecording,
-                    child: AnimatedBuilder(
-                      animation: _pulseAnimation,
-                      builder: (context, child) {
-                        return Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isRecording
-                                ? const Color(0xFFDC2626)
-                                : (isLight
-                                    ? const Color(0xFFFEE2E2)
-                                    : const Color(0x1AFF5252)),
-                            shape: BoxShape.circle,
-                            boxShadow: isRecording
-                                ? [
-                                    BoxShadow(
-                                      color: const Color(0xFFDC2626).withValues(
-                                        alpha: 0.4 * _pulseAnimation.value,
-                                      ),
-                                      blurRadius: 8 * _pulseAnimation.value,
-                                      spreadRadius: 2 * _pulseAnimation.value,
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Icon(
-                            isRecording
-                                ? LucideIcons.square
-                                : LucideIcons.circle,
-                            size: 15,
-                            color: isRecording
-                                ? Colors.white
-                                : const Color(0xFFDC2626),
-                          ),
-                        );
-                      },
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: isRecording
+                            ? const Color(0xFFDC2626)
+                            : (isLight
+                                ? const Color(0xFFF1F5F9)
+                                : Colors.white.withValues(alpha: 0.06)),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        isRecording ? LucideIcons.square : LucideIcons.circle,
+                        size: 14,
+                        color: isRecording
+                            ? Colors.white
+                            : const Color(0xFFDC2626),
+                      ),
                     ),
                   ),
 
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
 
-                  // Recording info
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isRecording ? 'RECORDING' : 'Record',
+                        isRecording ? 'Recording' : 'Record',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
                           color: isRecording
                               ? const Color(0xFFDC2626)
-                              : (isLight
-                                  ? const Color(0xFF0F172A)
-                                  : AppColors.glassTextPrimary),
+                              : textPrimary,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       if (isRecording)
                         _RecordingTimer(recorderService: _recorderService)
                       else
                         Text(
                           _getModeLabel(_recorderService.mode),
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                            color: isLight
-                                ? const Color(0xFF64748B)
-                                : AppColors.glassTextSecondary,
+                            fontSize: 11,
+                            height: 1.2,
+                            fontWeight: FontWeight.w400,
+                            color: textSecondary,
                           ),
                         ),
                     ],
@@ -290,29 +238,22 @@ class _DataPageHeaderState extends State<DataPageHeader>
 
                   if (isRecording) ...[
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEE2E2),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${_recorderService.recordCount}',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFDC2626),
-                        ),
+                    Text(
+                      '${_recorderService.recordCount} pts',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: isLight
+                            ? const Color(0xFFB91C1C)
+                            : const Color(0xFFFCA5A5),
                       ),
                     ),
                   ],
 
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
 
-                  // Settings button
+                  // Settings button (nested radius 8px)
                   GestureDetector(
                     onTap: _showRecordingOptions,
                     child: Container(
@@ -320,22 +261,15 @@ class _DataPageHeaderState extends State<DataPageHeader>
                       height: 32,
                       decoration: BoxDecoration(
                         color: isLight
-                            ? const Color(0xFFF1F5F9)
-                            : Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: isLight
-                              ? const Color(0xFFE2E8F0)
-                              : AppColors.glassBlueBorder.withValues(alpha: 0.35),
-                          width: 1.0,
-                        ),
+                            ? const Color(0xFFF8FAFC)
+                            : Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: cardBorder, width: 1.0),
                       ),
                       child: Icon(
                         LucideIcons.slidersHorizontal,
-                        size: 14,
-                        color: isLight
-                            ? const Color(0xFF475569)
-                            : AppColors.glassTextSecondary,
+                        size: 16,
+                        color: textSecondary,
                       ),
                     ),
                   ),
@@ -396,12 +330,15 @@ class _RecordingTimerState extends State<_RecordingTimer> {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
     return Text(
       _formatDuration(widget.recorderService.recordingDuration),
       style: TextStyle(
-        fontSize: 10,
-        fontFamily: 'monospace',
-        color: Colors.red.shade600,
+        fontSize: 11,
+        height: 1.2,
+        fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: isLight ? const Color(0xFFDC2626) : const Color(0xFFF87171),
       ),
     );
   }
@@ -437,56 +374,52 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    // REVISI: light mode → dialog "Recording Settings" pakai style
-    // terang (putih, border abu-abu tipis, teks navy gelap) senada
-    // dengan komponen lain di light mode, bukan lagi navy glass gelap.
-    final dialogBg = isLight ? Colors.white : AppColors.glassSurface;
+    final dialogBg = isLight ? Colors.white : const Color(0xFF141922);
     final dialogBorder = isLight
-        ? const Color(0xFFDDE3EC)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.5);
-    final accentClr = isLight
-        ? const Color(0xFF1565C0)
-        : AppColors.glassBlueBorder;
-    final titleTextClr = isLight
-        ? const Color(0xFF1A2331)
-        : AppColors.glassTextPrimary;
-    final secondaryTextClr = isLight
-        ? const Color(0xFF5B6472)
-        : AppColors.glassTextSecondary;
+        ? const Color(0xFFE2E8F0)
+        : Colors.white.withValues(alpha: 0.08);
+    final accentClr =
+        isLight ? const Color(0xFF2563EB) : const Color(0xFF60A5FA);
+    final titleTextClr =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+    final secondaryTextClr =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final mutedTextClr =
+        isLight ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final dividerClr = isLight
-        ? const Color(0xFFE3E7EE)
-        : AppColors.glassDivider;
+        ? const Color(0xFFE2E8F0)
+        : Colors.white.withValues(alpha: 0.08);
     final unselectedOptionBg = isLight
-        ? const Color(0xFFF5F7FA)
-        : AppColors.glassSurfaceAlt;
-    final unselectedOptionBorder = isLight
-        ? const Color(0xFFE3E7EE)
-        : AppColors.glassDivider;
-    final unselectedIconBoxBg = isLight
-        ? const Color(0xFF1A2331).withValues(alpha: 0.05)
-        : Colors.white.withValues(alpha: 0.06);
+        ? const Color(0xFFF8FAFC)
+        : Colors.white.withValues(alpha: 0.03);
+    final hz = (1000 / _selectedInterval).round();
 
-    // Blue-black glass dialog — dark navy surface + neon blue accents,
-    // matching the rest of the cockpit theme instead of the old plain
-    // white AlertDialog.
     return AlertDialog(
       backgroundColor: dialogBg,
+      surfaceTintColor: Colors.transparent,
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: dialogBorder, width: 1.2),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: dialogBorder, width: 1.0),
       ),
       title: Row(
         children: [
-          Icon(LucideIcons.settings2, size: 20, color: accentClr),
+          Icon(LucideIcons.slidersHorizontal, size: 16, color: secondaryTextClr),
           const SizedBox(width: 8),
           Text(
             'Recording Settings',
-            style: TextStyle(fontSize: 18, color: titleTextClr),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: titleTextClr,
+            ),
           ),
         ],
       ),
       content: SizedBox(
-        width: 320,
+        width: 360,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -495,7 +428,7 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
               'Recording Mode',
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: secondaryTextClr,
               ),
             ),
@@ -503,93 +436,90 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
             _buildModeOption(
               RecordingMode.manual,
               'Manual',
-              'Start/Stop recording via button',
+              'Start and stop recording via button',
               LucideIcons.hand,
-              isLight: isLight,
               accentClr: accentClr,
               titleTextClr: titleTextClr,
               secondaryTextClr: secondaryTextClr,
               unselectedOptionBg: unselectedOptionBg,
-              unselectedOptionBorder: unselectedOptionBorder,
-              unselectedIconBoxBg: unselectedIconBoxBg,
+              unselectedOptionBorder: dialogBorder,
             ),
             _buildModeOption(
               RecordingMode.auto,
               'Auto (Goal-based)',
-              'Record when navigating to destination',
+              'Record when navigating to a destination',
               LucideIcons.navigation,
-              isLight: isLight,
               accentClr: accentClr,
               titleTextClr: titleTextClr,
               secondaryTextClr: secondaryTextClr,
               unselectedOptionBg: unselectedOptionBg,
-              unselectedOptionBorder: unselectedOptionBorder,
-              unselectedIconBoxBg: unselectedIconBoxBg,
+              unselectedOptionBorder: dialogBorder,
             ),
             _buildModeOption(
               RecordingMode.continuous,
               'Continuous',
               'Record while connected to vehicle',
               LucideIcons.infinity,
-              isLight: isLight,
               accentClr: accentClr,
               titleTextClr: titleTextClr,
               secondaryTextClr: secondaryTextClr,
               unselectedOptionBg: unselectedOptionBg,
-              unselectedOptionBorder: unselectedOptionBorder,
-              unselectedIconBoxBg: unselectedIconBoxBg,
-            ),
-            const SizedBox(height: 16),
-            Divider(color: dividerClr),
-            const SizedBox(height: 12),
-            Text(
-              'Recording Rate',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: secondaryTextClr,
-              ),
+              unselectedOptionBorder: dialogBorder,
             ),
             const SizedBox(height: 8),
+            Divider(height: 1, color: dividerClr),
+            const SizedBox(height: 16),
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: accentClr,
-                      inactiveTrackColor: dividerClr,
-                      thumbColor: accentClr,
-                      overlayColor: accentClr.withValues(alpha: 0.2),
-                    ),
-                    child: Slider(
-                      value: _selectedInterval.toDouble(),
-                      min: 50,
-                      max: 500,
-                      divisions: 9,
-                      label:
-                          '${(1000 / _selectedInterval).toStringAsFixed(0)} Hz',
-                      onChanged: (value) {
-                        setState(() => _selectedInterval = value.toInt());
-                      },
-                    ),
+                Text(
+                  'Recording Rate',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: secondaryTextClr,
                   ),
                 ),
-                SizedBox(
-                  width: 60,
-                  child: Text(
-                    '${(1000 / _selectedInterval).toStringAsFixed(0)} Hz',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: titleTextClr,
-                    ),
+                Text(
+                  '$hz Hz · $_selectedInterval ms',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: titleTextClr,
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 4,
+                activeTrackColor: accentClr,
+                inactiveTrackColor: dividerClr,
+                thumbColor: accentClr,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                overlayColor: accentClr.withValues(alpha: 0.14),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+              ),
+              child: Slider(
+                value: _selectedInterval.toDouble(),
+                min: 50,
+                max: 500,
+                divisions: 9,
+                onChanged: (value) {
+                  setState(() => _selectedInterval = value.toInt());
+                },
+              ),
+            ),
+            const SizedBox(height: 4),
             Text(
-              'Higher rate = more data points, larger files',
-              style: TextStyle(fontSize: 10, color: secondaryTextClr),
+              'Higher rate produces more data points and larger files',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: mutedTextClr,
+              ),
             ),
           ],
         ),
@@ -597,7 +527,17 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Cancel', style: TextStyle(color: secondaryTextClr)),
+          style: TextButton.styleFrom(
+            foregroundColor: secondaryTextClr,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          ),
         ),
         ElevatedButton(
           onPressed: () {
@@ -607,19 +547,26 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
             Navigator.of(context).pop();
             CenterNotification.show(
               context,
-              title: 'Pengaturan Disimpan',
-              message: 'Mode dan interval perekaman berhasil diperbarui',
+              title: 'Settings Saved',
+              message: 'Recording mode and interval updated',
               kind: NotificationKind.success,
             );
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: accentClr,
-            foregroundColor: isLight ? Colors.white : Colors.black,
+            elevation: 0,
+            backgroundColor: isLight
+                ? const Color(0xFF2563EB)
+                : const Color(0xFFF1F5F9),
+            foregroundColor: isLight ? Colors.white : const Color(0xFF0C0F14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          child: const Text('Save'),
+          child: const Text(
+            'Save',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     );
@@ -630,13 +577,11 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
     String title,
     String description,
     IconData icon, {
-    required bool isLight,
     required Color accentClr,
     required Color titleTextClr,
     required Color secondaryTextClr,
     required Color unselectedOptionBg,
     required Color unselectedOptionBorder,
-    required Color unselectedIconBoxBg,
   }) {
     final isSelected = _selectedMode == mode;
 
@@ -644,33 +589,23 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
       onTap: () => setState(() => _selectedMode = mode),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? accentClr.withValues(alpha: 0.12)
+              ? accentClr.withValues(alpha: 0.08)
               : unselectedOptionBg,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected ? accentClr : unselectedOptionBorder,
-            width: isSelected ? 2 : 1,
+            width: 1.0,
           ),
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? accentClr.withValues(alpha: 0.18)
-                    : unselectedIconBoxBg,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: isSelected ? accentClr : secondaryTextClr,
-              ),
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? accentClr : secondaryTextClr,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -681,19 +616,35 @@ class _RecordingOptionsDialogState extends State<_RecordingOptionsDialog> {
                     title,
                     style: TextStyle(
                       fontSize: 13,
+                      height: 1.2,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? accentClr : titleTextClr,
+                      color: titleTextClr,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     description,
-                    style: TextStyle(fontSize: 11, color: secondaryTextClr),
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.25,
+                      color: secondaryTextClr,
+                    ),
                   ),
                 ],
               ),
             ),
-            if (isSelected)
-              Icon(LucideIcons.circleCheck, size: 18, color: accentClr),
+            const SizedBox(width: 8),
+            Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? accentClr : unselectedOptionBorder,
+                  width: isSelected ? 4 : 1.5,
+                ),
+              ),
+            ),
           ],
         ),
       ),

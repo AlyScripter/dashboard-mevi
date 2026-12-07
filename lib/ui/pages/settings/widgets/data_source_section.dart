@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart';
 import '../../../../services/data_source_service.dart';
 import '../../../../services/ros_service.dart';
 import '../../../../services/rosbag_player_service.dart';
-import '../../../../core/theme/colors.dart';
 import '../../navigation/widgets/in_app_notification_widget.dart';
 
 /// Purple accent tuned for the dark glass theme (Rosbag mode / playback
@@ -53,24 +52,23 @@ class _DataSourceSectionState extends State<DataSourceSection> {
   bool _isLight = false;
 
   Color get _textPrimary =>
-      _isLight ? const Color(0xFF0F172A) : AppColors.glassTextPrimary;
+      _isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
   Color get _textSecondary =>
-      _isLight ? const Color(0xFF64748B) : AppColors.glassTextSecondary;
-  Color get _surfaceAlt =>
-      _isLight ? const Color(0xFFF8FAFC) : AppColors.glassSurfaceAlt;
-  Color get _dividerClr =>
-      _isLight ? const Color(0xFFE2E8F0) : AppColors.glassDivider;
+      _isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+  Color get _surfaceAlt => _isLight
+      ? const Color(0xFFF8FAFC)
+      : Colors.white.withValues(alpha: 0.04);
+  Color get _dividerClr => _isLight
+      ? const Color(0xFFE2E8F0)
+      : Colors.white.withValues(alpha: 0.08);
   Color get _accentBlue =>
-      _isLight ? const Color(0xFF2563EB) : const Color(0xFF7DB4FF);
+      _isLight ? const Color(0xFF2563EB) : const Color(0xFF60A5FA);
   Color get _inputBg =>
-      _isLight ? const Color(0xFFF8FAFC) : AppColors.glassSurface;
-  Color get _cardBg => _isLight ? Colors.white : AppColors.glassNavyTint;
-  Color get _cardShadow => _isLight
-      ? const Color(0x0A0F172A)
-      : Colors.black.withValues(alpha: 0.35);
+      _isLight ? const Color(0xFFF8FAFC) : const Color(0xFF1A202C);
+  Color get _cardBg => _isLight ? Colors.white : const Color(0xFF141922);
   Color get _cardBorder => _isLight
       ? const Color(0xFFE2E8F0)
-      : AppColors.glassBlueBorder.withValues(alpha: 0.65);
+      : Colors.white.withValues(alpha: 0.08);
 
   @override
   void initState() {
@@ -195,39 +193,91 @@ class _DataSourceSectionState extends State<DataSourceSection> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: _cardBg,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: _cardBorder, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: _cardShadow,
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: _isLight
+                ? const [
+                    BoxShadow(
+                      color: Color(0x080F172A),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Action Bar with Reconnect Button (Data Source title is now outside the card as "Settings")
-              _buildTopActionBar(),
-              const SizedBox(height: 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // 1. Connection status
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildTopActionBar(),
+                            const SizedBox(height: 10),
+                            _buildStatusBadge(),
+                          ],
+                        ),
 
-              // Status Badge
-              _buildStatusBadge(),
-              const SizedBox(height: 18),
+                        // 2. Connection mode
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildSectionLabel('Connection mode'),
+                            const SizedBox(height: 10),
+                            _buildModeSelector(),
+                          ],
+                        ),
 
-              // Mode Selection
-              _buildSectionLabel('CONNECTION MODE'),
-              const SizedBox(height: 10),
-              _buildModeSelector(),
-              const SizedBox(height: 18),
-
-              // Mode-specific settings
-              if (_dataSourceService.mode == DataSourceMode.live)
-                _buildLiveSettings()
-              else
-                _buildRosbagSettings(),
-            ],
+                        // 3. Mode-specific settings (spread evenly)
+                        if (_dataSourceService.mode == DataSourceMode.live)
+                          _buildLiveSettings()
+                        else ...[
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildSectionLabel('Rosbag playback'),
+                              const SizedBox(height: 10),
+                              _buildCompactTextField(
+                                controller: _rosbagRosUrlController,
+                                label: 'Local ROS Bridge',
+                                hint: 'ws://localhost:9090',
+                                icon: LucideIcons.globe,
+                                hintColor: _textSecondary,
+                              ),
+                              const SizedBox(height: 10),
+                              _buildRosbagDropdown(),
+                            ],
+                          ),
+                          _buildPlaybackOptions(),
+                          _buildPlaybackControlsNew(),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildTipCard(
+                                'Camera stream otomatis dari web_video_server. Pastikan Docker running.',
+                                kPurpleAccent,
+                              ),
+                              const SizedBox(height: 12),
+                              _buildSaveButton(onSave: _saveRosbagSettings),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         );
       },
@@ -238,7 +288,7 @@ class _DataSourceSectionState extends State<DataSourceSection> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildSectionLabel('CONNECTION STATUS'),
+        _buildSectionLabel('Connection status'),
         _buildReconnectButton(),
       ],
     );
@@ -319,10 +369,10 @@ class _DataSourceSectionState extends State<DataSourceSection> {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor),
       ),
       child: Row(
@@ -388,10 +438,9 @@ class _DataSourceSectionState extends State<DataSourceSection> {
     return Text(
       label,
       style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
         color: _textSecondary,
-        letterSpacing: 0.8,
       ),
     );
   }
@@ -435,16 +484,16 @@ class _DataSourceSectionState extends State<DataSourceSection> {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _setMode(mode),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? color.withValues(alpha: 0.16) : _surfaceAlt,
-            borderRadius: BorderRadius.circular(10),
+            color: isSelected ? color.withValues(alpha: 0.14) : _surfaceAlt,
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected ? color.withValues(alpha: 0.5) : _dividerClr,
-              width: isSelected ? 1.5 : 1,
+              width: isSelected ? 1.2 : 1,
             ),
           ),
           child: Row(
@@ -487,7 +536,7 @@ class _DataSourceSectionState extends State<DataSourceSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionLabel('LIVE CONNECTION'),
+        _buildSectionLabel('Live connection'),
         const SizedBox(height: 10),
 
         // Quick IP presets
@@ -688,20 +737,26 @@ class _DataSourceSectionState extends State<DataSourceSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionLabel('ROSBAG PLAYBACK'),
+        _buildSectionLabel('Rosbag playback'),
         const SizedBox(height: 10),
 
-        _buildCompactTextField(
-          controller: _rosbagRosUrlController,
-          label: 'Local ROS Bridge',
-          hint: 'ws://localhost:9090',
-          icon: LucideIcons.globe,
-          hintColor: _textSecondary,
+        // 2-column row: Local ROS Bridge & Rosbag File side-by-side
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: _buildCompactTextField(
+                controller: _rosbagRosUrlController,
+                label: 'Local ROS Bridge',
+                hint: 'ws://localhost:9090',
+                icon: LucideIcons.globe,
+                hintColor: _textSecondary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: _buildRosbagDropdown()),
+          ],
         ),
-        const SizedBox(height: 10),
-
-        // Rosbag file dropdown
-        _buildRosbagDropdown(),
         const SizedBox(height: 14),
 
         // Playback options
@@ -860,152 +915,133 @@ class _DataSourceSectionState extends State<DataSourceSection> {
 
   Widget _buildPlaybackOptions() {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: _surfaceAlt,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: _dividerClr),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'PLAYBACK OPTIONS',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: _textSecondary,
-              letterSpacing: 0.8,
+          // Loop checkbox
+          InkWell(
+            onTap: () => setState(() => _loopPlayback = !_loopPlayback),
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: _loopPlayback
+                    ? kPurpleAccent.withValues(alpha: 0.16)
+                    : _inputBg,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: _loopPlayback
+                      ? kPurpleAccent.withValues(alpha: 0.55)
+                      : _dividerClr,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _loopPlayback
+                        ? LucideIcons.squareCheck
+                        : LucideIcons.square,
+                    size: 15,
+                    color: _loopPlayback ? kPurpleAccent : _textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Loop playback',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _loopPlayback
+                          ? kPurpleAccent
+                          : _textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              // Loop checkbox
-              Expanded(
-                child: InkWell(
-                  onTap: () => setState(() => _loopPlayback = !_loopPlayback),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _loopPlayback
-                          ? kPurpleAccent.withValues(alpha: 0.16)
-                          : _inputBg,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: _loopPlayback
-                            ? kPurpleAccent.withValues(alpha: 0.55)
-                            : _dividerClr,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _loopPlayback
-                              ? LucideIcons.squareCheck
-                              : LucideIcons.square,
-                          size: 16,
-                          color: _loopPlayback ? kPurpleAccent : _textSecondary,
+          const SizedBox(height: 8),
+          // Playback rate
+          Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: _inputBg,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: _dividerClr),
+            ),
+            child: Row(
+              children: [
+                Icon(LucideIcons.gauge, size: 15, color: _textSecondary),
+                const SizedBox(width: 8),
+                Text(
+                  'Speed:',
+                  style: TextStyle(fontSize: 12, color: _textSecondary),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<double>(
+                      isExpanded: true,
+                      isDense: true,
+                      value: _playbackRate,
+                      style: TextStyle(fontSize: 12, color: _textPrimary),
+                      dropdownColor: _inputBg,
+                      items: [
+                        DropdownMenuItem(
+                          value: 0.25,
+                          child: Text(
+                            '0.25x',
+                            style: TextStyle(color: _textPrimary),
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Loop',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: _loopPlayback
-                                ? kPurpleAccent
-                                : _textSecondary,
+                        DropdownMenuItem(
+                          value: 0.5,
+                          child: Text(
+                            '0.5x',
+                            style: TextStyle(color: _textPrimary),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 1.0,
+                          child: Text(
+                            '1.0x',
+                            style: TextStyle(color: _textPrimary),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 1.5,
+                          child: Text(
+                            '1.5x',
+                            style: TextStyle(color: _textPrimary),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 2.0,
+                          child: Text(
+                            '2.0x',
+                            style: TextStyle(color: _textPrimary),
                           ),
                         ),
                       ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _playbackRate = value);
+                        }
+                      },
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              // Playback rate
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _inputBg,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: _dividerClr),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.gauge, size: 16, color: _textSecondary),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Speed:',
-                        style: TextStyle(fontSize: 12, color: _textSecondary),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<double>(
-                            isExpanded: true,
-                            value: _playbackRate,
-                            style: TextStyle(fontSize: 12, color: _textPrimary),
-                            dropdownColor: _inputBg,
-                            items: [
-                              DropdownMenuItem(
-                                value: 0.25,
-                                child: Text(
-                                  '0.25x',
-                                  style: TextStyle(color: _textPrimary),
-                                ),
-                              ),
-                              DropdownMenuItem(
-                                value: 0.5,
-                                child: Text(
-                                  '0.5x',
-                                  style: TextStyle(color: _textPrimary),
-                                ),
-                              ),
-                              DropdownMenuItem(
-                                value: 1.0,
-                                child: Text(
-                                  '1.0x',
-                                  style: TextStyle(color: _textPrimary),
-                                ),
-                              ),
-                              DropdownMenuItem(
-                                value: 1.5,
-                                child: Text(
-                                  '1.5x',
-                                  style: TextStyle(color: _textPrimary),
-                                ),
-                              ),
-                              DropdownMenuItem(
-                                value: 2.0,
-                                child: Text(
-                                  '2.0x',
-                                  style: TextStyle(color: _textPrimary),
-                                ),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() => _playbackRate = value);
-                              }
-                            },
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1023,12 +1059,12 @@ class _DataSourceSectionState extends State<DataSourceSection> {
             _selectedRosbag != null && _selectedRosbag!.isNotEmpty;
 
         return Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isPlaying
                 ? Colors.greenAccent.shade400.withValues(alpha: 0.08)
                 : _surfaceAlt,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isPlaying
                   ? Colors.greenAccent.shade400.withValues(alpha: 0.35)
@@ -1040,23 +1076,14 @@ class _DataSourceSectionState extends State<DataSourceSection> {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: isPlaying
-                          ? Colors.greenAccent.shade400.withValues(alpha: 0.16)
-                          : kPurpleAccent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      isPlaying ? LucideIcons.play : LucideIcons.circlePlay,
-                      size: 18,
-                      color: isPlaying
-                          ? Colors.greenAccent.shade400
-                          : kPurpleAccent,
-                    ),
+                  Icon(
+                    isPlaying ? LucideIcons.play : LucideIcons.circlePlay,
+                    size: 16,
+                    color: isPlaying
+                        ? Colors.greenAccent.shade400
+                        : kPurpleAccent,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1148,7 +1175,7 @@ class _DataSourceSectionState extends State<DataSourceSection> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: isEnabled ? color : _dividerClr,
               borderRadius: BorderRadius.circular(8),
@@ -1410,7 +1437,7 @@ class _DataSourceSectionState extends State<DataSourceSection> {
 
   Widget _buildTipCard(String content, Color color) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(8),
@@ -1443,7 +1470,7 @@ class _DataSourceSectionState extends State<DataSourceSection> {
   Widget _buildSaveButton({required VoidCallback onSave}) {
     return SizedBox(
       width: double.infinity,
-      height: 40,
+      height: 38,
       child: ElevatedButton(
         onPressed: onSave,
         style: ElevatedButton.styleFrom(

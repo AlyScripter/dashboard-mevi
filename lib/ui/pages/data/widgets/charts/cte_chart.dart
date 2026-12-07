@@ -66,24 +66,27 @@ class _CteChartState extends State<CteChart> {
         builder: (context, snapshot) {
           final currentValue = snapshot.data ?? 0.0;
           final clr = _getCteColor(currentValue);
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-            decoration: BoxDecoration(
-              color: clr.withValues(alpha: isLight ? 0.10 : 0.20),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: clr.withValues(alpha: 0.4),
-                width: 1,
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: clr, shape: BoxShape.circle),
               ),
-            ),
-            child: Text(
-              '${currentValue.toStringAsFixed(2)}m',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: clr,
-                fontSize: 12,
+              const SizedBox(width: 6),
+              Text(
+                '${currentValue.toStringAsFixed(2)} m',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: isLight
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFFF1F5F9),
+                  fontSize: 13,
+                ),
               ),
-            ),
+            ],
           );
         },
       ),

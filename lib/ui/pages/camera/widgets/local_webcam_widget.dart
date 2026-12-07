@@ -96,16 +96,12 @@ class _LocalWebcamWidgetState extends State<LocalWebcamWidget> {
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: const Color(0xFF0A0D12),
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 8,
-            spreadRadius: 2,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 1.0,
+        ),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -118,7 +114,7 @@ class _LocalWebcamWidgetState extends State<LocalWebcamWidget> {
             // Status overlay (loading/error)
             if (_isConnecting || (!_isInitialized && _errorMessage.isNotEmpty))
               Container(
-                color: Colors.black.withValues(alpha: 0.7),
+                color: const Color(0xFF0A0D12).withValues(alpha: 0.8),
                 child: Center(child: _buildStatusWidget()),
               ),
 
@@ -129,21 +125,24 @@ class _LocalWebcamWidgetState extends State<LocalWebcamWidget> {
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 6,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
+                  color: const Color(0xFF141922).withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.videocam, size: 16, color: Colors.white70),
+                    Icon(Icons.videocam, size: 14, color: Color(0xFF94A3B8)),
                     SizedBox(width: 6),
                     Text(
                       'Local Webcam',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: Color(0xFFF1F5F9),
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                       ),
@@ -158,22 +157,32 @@ class _LocalWebcamWidgetState extends State<LocalWebcamWidget> {
               top: 12,
               right: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
-                  color: _getStatusColor(),
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFF141922).withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_getStatusIcon(), size: 12, color: Colors.white),
-                    const SizedBox(width: 4),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: _getStatusColor(),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     Text(
                       _getStatusText(),
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFF1F5F9),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -192,15 +201,18 @@ class _LocalWebcamWidgetState extends State<LocalWebcamWidget> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.6),
+                    color: const Color(0xFF141922).withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.10),
+                    ),
                   ),
                   child: const Text(
                     'WebRTC',
                     style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 9,
-                      fontFamily: 'monospace',
+                      color: Color(0xFF94A3B8),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -222,9 +234,13 @@ class _LocalWebcamWidgetState extends State<LocalWebcamWidget> {
     }
 
     return Container(
-      color: Colors.grey.shade900,
-      child: const Center(
-        child: Icon(Icons.videocam_off, size: 64, color: Colors.grey),
+      color: const Color(0xFF0A0D12),
+      child: Center(
+        child: Icon(
+          Icons.videocam_off,
+          size: 48,
+          color: Colors.white.withValues(alpha: 0.25),
+        ),
       ),
     );
   }

@@ -1,14 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 
 /// Top-of-panel stats row: Battery + Estimated range on battery.
-///
-/// REVISI: Mengadopsi visual style & hierarki cockpit EV modern:
-/// - Light mode: White card, subtle slate border (0xFFE2E8F0), soft shadow (0x0A0F172A).
-/// - Dark mode: Dark navy tint, glass blue border, deep shadow.
-/// - Ikon di dalam micro-rounded square (green untuk baterai, blue untuk jarak).
-/// - Tipografi berjenjang tajam & progress bar dengan gradien elegan.
 class BatteryIndicatorWidget extends StatelessWidget {
   final double batteryPercent;
   final VoidCallback? onTap;
@@ -35,7 +28,7 @@ class BatteryIndicatorWidget extends StatelessWidget {
       final km = distanceKm!;
       remainKmText =
           '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} km';
-      // Kapasitas penuh 60 km (48V × 100Ah = 4.800 Wh / 80 Wh/km = 60 km)
+      // Full capacity 60 km (48V × 100Ah = 4,800 Wh / 80 Wh/km = 60 km)
       distPercent = (km / 60.0).clamp(0.0, 1.0);
     } else if (distanceMeters != null) {
       final km = distanceMeters! / 1000.0;
@@ -55,17 +48,11 @@ class BatteryIndicatorWidget extends StatelessWidget {
         Expanded(
           child: _StatBar(
             icon: LucideIcons.batteryCharging,
-            label: 'Baterai',
+            label: 'Battery',
             valueText:
                 '${(batteryPercent * 100).clamp(0, 100).toStringAsFixed(0)}%',
             percent: batteryPercent,
-            accentColor: const Color(0xFF10B981),
-            accentBg: isLight
-                ? const Color(0xFFECFDF5)
-                : const Color(0x1A10B981),
-            barGradient: const LinearGradient(
-              colors: [Color(0xFF34D399), Color(0xFF10B981)],
-            ),
+            barColor: const Color(0xFF10B981),
             isLight: isLight,
           ),
         ),
@@ -76,23 +63,18 @@ class BatteryIndicatorWidget extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 12),
             color: isLight
                 ? const Color(0xFFE2E8F0)
-                : Colors.white.withValues(alpha: 0.12),
+                : Colors.white.withValues(alpha: 0.08),
           )
         else
           const SizedBox(width: 12),
         Expanded(
           child: _StatBar(
             icon: LucideIcons.gauge,
-            label: 'Jarak',
+            label: 'Range',
             valueText: remainKmText,
             percent: distPercent,
-            accentColor: const Color(0xFF2563EB),
-            accentBg: isLight
-                ? const Color(0xFFEFF6FF)
-                : const Color(0x1A2563EB),
-            barGradient: const LinearGradient(
-              colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
-            ),
+            barColor:
+                isLight ? const Color(0xFF2563EB) : const Color(0xFF60A5FA),
             isLight: isLight,
           ),
         ),
@@ -103,25 +85,25 @@ class BatteryIndicatorWidget extends StatelessWidget {
 
     if (asCard) {
       content = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: isLight ? Colors.white : AppColors.glassNavyTint,
+          borderRadius: BorderRadius.circular(12),
+          color: isLight ? Colors.white : const Color(0xFF141922),
           border: Border.all(
             color: isLight
                 ? const Color(0xFFE2E8F0)
-                : AppColors.glassBlueBorder.withValues(alpha: 0.65),
+                : Colors.white.withValues(alpha: 0.08),
             width: 1.0,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isLight
-                  ? const Color(0x0A0F172A)
-                  : Colors.black.withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: isLight
+              ? const [
+                  BoxShadow(
+                    color: Color(0x0A0F172A),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: statRow,
       );
@@ -140,9 +122,7 @@ class _StatBar extends StatelessWidget {
   final String label;
   final String valueText;
   final double percent;
-  final Color accentColor;
-  final Color accentBg;
-  final LinearGradient barGradient;
+  final Color barColor;
   final bool isLight;
 
   const _StatBar({
@@ -150,23 +130,21 @@ class _StatBar extends StatelessWidget {
     required this.label,
     required this.valueText,
     required this.percent,
-    required this.accentColor,
-    required this.accentBg,
-    required this.barGradient,
+    required this.barColor,
     required this.isLight,
   });
 
   @override
   Widget build(BuildContext context) {
-    final labelClr = isLight
-        ? const Color(0xFF64748B)
-        : AppColors.glassTextSecondary;
-    final valueClr = isLight
-        ? const Color(0xFF0F172A)
-        : AppColors.glassTextPrimary;
+    final iconClr =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final labelClr =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final valueClr =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
     final trackClr = isLight
         ? const Color(0xFFF1F5F9)
-        : Colors.white.withValues(alpha: 0.10);
+        : Colors.white.withValues(alpha: 0.08);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,63 +152,47 @@ class _StatBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            // Micro Icon Box
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: accentBg,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Icon(icon, size: 14, color: accentColor),
-            ),
+            Icon(icon, size: 16, color: iconClr),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      height: 1.15,
-                      fontWeight: FontWeight.w500,
-                      color: labelClr,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    valueText,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: valueClr,
-                    ),
-                  ),
-                ],
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  color: labelClr,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text(
+              valueText,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: valueClr,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 7),
-        // Modern Progress Bar
+        const SizedBox(height: 8),
         ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(2),
           child: LayoutBuilder(
             builder: (context, c) => Stack(
               children: [
-                Container(height: 5, width: c.maxWidth, color: trackClr),
+                Container(height: 4, width: c.maxWidth, color: trackClr),
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 400),
+                  duration: const Duration(milliseconds: 300),
                   curve: Curves.easeOut,
-                  height: 5,
+                  height: 4,
                   width: c.maxWidth * percent.clamp(0.0, 1.0),
                   decoration: BoxDecoration(
-                    gradient: barGradient,
-                    borderRadius: BorderRadius.circular(3),
+                    color: barColor,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ],

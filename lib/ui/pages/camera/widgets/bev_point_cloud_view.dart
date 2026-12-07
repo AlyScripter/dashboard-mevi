@@ -948,44 +948,44 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
                     bottom: 12,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                        horizontal: 12,
+                        vertical: 8,
                       ),
                       decoration: BoxDecoration(
                         color: isLight
-                            ? Colors.white.withValues(alpha: 0.95)
-                            : AppColors.glassSurfaceAlt.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(10),
+                            ? Colors.white.withValues(alpha: 0.96)
+                            : const Color(0xFF141922).withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isLight
                               ? const Color(0xFFE2E8F0)
-                              : AppColors.glassBlueBorder.withValues(alpha: 0.35),
+                              : Colors.white.withValues(alpha: 0.08),
                           width: 1,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isLight
-                                ? const Color(0x0C0F172A)
-                                : Colors.black38,
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        boxShadow: isLight
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x0A0F172A),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ]
+                            : null,
                       ),
                       child: ValueListenableBuilder<_BevFrameData?>(
                         valueListenable: _frame,
                         builder: (context, d, _) => Text(
                           d == null
-                              ? 'BEV/SDC — Menunggu /bev/frame...'
-                              : 'Frame: ${d.frameIdx ?? "-"} • Pts: ${d.pointCount} • Objek: ${d.objects.length} • Waypoint: ${d.waypoints.length ~/ 2}\n'
-                                    'Drag = rotate POV • Scroll / Pinch = zoom • Double tap = reset',
+                              ? 'Waiting for /bev/frame'
+                              : 'Frame ${d.frameIdx ?? "-"} · ${d.pointCount} pts · ${d.objects.length} objects · ${d.waypoints.length ~/ 2} wp\n'
+                                    'Drag to orbit · Scroll or pinch to zoom · Double-tap to reset',
                           style: TextStyle(
                             color: isLight
-                                ? const Color(0xFF334155)
-                                : const Color(0xFF86EFAC),
-                            fontSize: 10.5,
+                                ? const Color(0xFF475569)
+                                : const Color(0xFF94A3B8),
+                            fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            fontFamily: 'monospace',
+                            fontFeatures: const [FontFeature.tabularFigures()],
                             height: 1.35,
                           ),
                         ),
@@ -1028,60 +1028,56 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
                     right: 12,
                     bottom: 12,
                     child: Tooltip(
-                      message: 'Reset Sudut Pandang Kamera',
+                      message: 'Reset Camera POV',
                       child: GestureDetector(
                         onTap: () {
                           _cam.value = const _CamState(math.pi, 1.4, 29.5);
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
+                            horizontal: 12,
+                            vertical: 8,
                           ),
                           decoration: BoxDecoration(
                             color: isLight
                                 ? Colors.white
-                                : AppColors.glassSurfaceAlt,
-                            borderRadius: BorderRadius.circular(10),
+                                : const Color(0xFF141922),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isLight
                                   ? const Color(0xFFE2E8F0)
-                                  : AppColors.glassBlueBorder.withValues(
-                                      alpha: 0.35,
-                                    ),
+                                  : Colors.white.withValues(alpha: 0.08),
                               width: 1,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: isLight
-                                    ? const Color(0x0C0F172A)
-                                    : AppColors.glassBlueGlow.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                            boxShadow: isLight
+                                ? const [
+                                    BoxShadow(
+                                      color: Color(0x0A0F172A),
+                                      blurRadius: 8,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ]
+                                : null,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 LucideIcons.focus,
-                                size: 14,
+                                size: 16,
                                 color: isLight
                                     ? const Color(0xFF2563EB)
-                                    : const Color(0xFF7DB4FF),
+                                    : const Color(0xFF60A5FA),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               Text(
                                 'Reset POV',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
                                   color: isLight
                                       ? const Color(0xFF0F172A)
-                                      : AppColors.glassTextPrimary,
+                                      : const Color(0xFFF1F5F9),
                                 ),
                               ),
                             ],
@@ -1102,30 +1098,30 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
   Widget _buildBottomCapsule(bool isLight) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isLight ? Colors.white : const Color(0xFF131B2B),
-        borderRadius: BorderRadius.circular(16),
+        color: isLight ? Colors.white : const Color(0xFF141922),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isLight
               ? const Color(0xFFE2E8F0)
-              : const Color(0xFF1E293B),
+              : Colors.white.withValues(alpha: 0.08),
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: isLight
-                ? const Color(0x0A0F172A)
-                : Colors.black.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isLight
+            ? const [
+                BoxShadow(
+                  color: Color(0x0A0F172A),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // LIVE ROS status indicator
+          // Live ROS status indicator (quiet flat 6px dot, no glow)
           ValueListenableBuilder<_BevFrameData?>(
             valueListenable: _frame,
             builder: (context, d, _) {
@@ -1134,44 +1130,29 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
                   ? const Color(0xFF10B981)
                   : const Color(0xFFF59E0B);
               final Color textColor = isConnected
-                  ? (isLight ? const Color(0xFF15803D) : const Color(0xFF4ADE80))
-                  : (isLight ? const Color(0xFFB45309) : const Color(0xFFFBBF24));
-              final Color bgColor = isConnected
-                  ? (isLight ? const Color(0xFFDCFCE7) : const Color(0x2A10B981))
-                  : (isLight ? const Color(0xFFFEF3C7) : const Color(0x2AF59E0B));
+                  ? (isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9))
+                  : (isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8));
 
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isConnected ? bgColor : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 7,
-                      height: 7,
+                      width: 6,
+                      height: 6,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: dotColor,
-                        boxShadow: [
-                          BoxShadow(
-                            color: dotColor.withValues(alpha: 0.6),
-                            blurRadius: 5,
-                            spreadRadius: 1,
-                          ),
-                        ],
                       ),
                     ),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 8),
                     Text(
-                      'LIVE ROS',
+                      isConnected ? 'Live ROS' : 'Waiting',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                         color: textColor,
-                        letterSpacing: 0.3,
                       ),
                     ),
                   ],
@@ -1179,20 +1160,18 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
               );
             },
           ),
-          const SizedBox(width: 4),
 
-          // Divider Vertikal
+          // Vertical divider
           Container(
             width: 1,
-            height: 20,
+            height: 16,
             color: isLight
                 ? const Color(0xFFE2E8F0)
-                : Colors.white.withValues(alpha: 0.12),
+                : Colors.white.withValues(alpha: 0.08),
             margin: const EdgeInsets.symmetric(horizontal: 4),
           ),
-          const SizedBox(width: 4),
 
-          // Tombol Speaker (Mute / Unmute Suara Navigasi Otonom)
+          // Voice toggle button
           _buildSpeakerButton(isLight),
         ],
       ),
@@ -1202,21 +1181,15 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
   Widget _buildSpeakerButton(bool isLight) {
     final isMuted = _isVoiceMuted;
 
-    final Color activeColor =
-        isMuted ? const Color(0xFFEF4444) : const Color(0xFF2563EB);
-    final Color bgColor = isMuted
-        ? (isLight ? const Color(0xFFFEF2F2) : const Color(0x1AEF4444))
-        : (isLight ? const Color(0xFFEFF6FF) : const Color(0x1A2563EB));
-    final Color borderColor = isMuted
-        ? (isLight
-            ? const Color(0xFFFECACA)
-            : const Color(0xFFEF4444).withValues(alpha: 0.4))
-        : (isLight
-            ? const Color(0xFFBFDBFE)
-            : const Color(0xFF2563EB).withValues(alpha: 0.4));
-    final Color textColor = isMuted
+    final Color iconColor = isMuted
         ? (isLight ? const Color(0xFFDC2626) : const Color(0xFFF87171))
         : (isLight ? const Color(0xFF2563EB) : const Color(0xFF60A5FA));
+    final Color bgColor = isMuted
+        ? (isLight ? const Color(0xFFFEF2F2) : const Color(0x1AEF4444))
+        : (isLight ? const Color(0xFFF8FAFC) : Colors.white.withValues(alpha: 0.05));
+    final Color textColor = isMuted
+        ? (isLight ? const Color(0xFFDC2626) : const Color(0xFFF87171))
+        : (isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9));
 
     return Tooltip(
       message: isMuted ? 'Unmute Navigation Voice' : 'Mute Navigation Voice',
@@ -1229,17 +1202,12 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
               _isVoiceMuted = VoiceNavigationService().isMuted;
             });
           },
-          borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: borderColor,
-                width: 1.0,
-              ),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1247,16 +1215,15 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
                 Icon(
                   isMuted ? LucideIcons.volumeX : LucideIcons.volume2,
                   size: 14,
-                  color: activeColor,
+                  color: iconColor,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
                 Text(
-                  isMuted ? 'MUTED' : 'VOICE',
+                  isMuted ? 'Muted' : 'Voice',
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                     color: textColor,
-                    letterSpacing: 0.2,
                   ),
                 ),
               ],
@@ -1268,7 +1235,7 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
   }
 }
 
-/// Legenda kecil di pojok kanan-atas bergaya kartu modern ala Data Page.
+/// Compact class legend in top-right corner matching Data page style.
 class _ClassLegend extends StatelessWidget {
   final Map<int, Color> classColors;
   final bool isLight;
@@ -1277,26 +1244,26 @@ class _ClassLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ids = classColors.keys.toList()..sort();
-    final panelBg = isLight ? Colors.white : AppColors.glassSurfaceAlt;
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
     final panelBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.35);
+        : Colors.white.withValues(alpha: 0.08);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: panelBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: panelBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isLight
-                ? const Color(0x0C0F172A)
-                : AppColors.glassBlueGlow.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: isLight
+            ? const [
+                BoxShadow(
+                  color: Color(0x0A0F172A),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1305,70 +1272,52 @@ class _ClassLegend extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: isLight
-                      ? const Color(0xFFEFF6FF)
-                      : const Color(0x1A7DB4FF),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(
-                  LucideIcons.layers,
-                  size: 12,
-                  color: isLight
-                      ? const Color(0xFF2563EB)
-                      : const Color(0xFF7DB4FF),
-                ),
+              Icon(
+                LucideIcons.layers,
+                size: 14,
+                color: isLight
+                    ? const Color(0xFF64748B)
+                    : const Color(0xFF94A3B8),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 6),
               Text(
                 'LiDAR Classes',
                 style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                   color: isLight
                       ? const Color(0xFF0F172A)
-                      : AppColors.glassTextPrimary,
+                      : const Color(0xFFF1F5F9),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
           ...ids.map((id) {
-            final name = _fallbackClassNames[id] ?? 'class $id';
+            final name = _fallbackClassNames[id] ?? 'Class $id';
             final color = classColors[id] ?? Colors.grey;
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2.0),
+              padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 8.5,
-                    height: 8.5,
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
                       color: color,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.4),
-                          blurRadius: 3,
-                          spreadRadius: 0.5,
-                        ),
-                      ],
                     ),
                   ),
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
                   Text(
                     name,
                     style: TextStyle(
                       color: isLight
-                          ? const Color(0xFF334155)
-                          : AppColors.glassTextSecondary,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
+                          ? const Color(0xFF475569)
+                          : const Color(0xFFCBD5E1),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],

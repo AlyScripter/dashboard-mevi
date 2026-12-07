@@ -56,24 +56,27 @@ class _ImuChartState extends State<ImuChart> {
         stream: _rosService.imuStream,
         builder: (context, snapshot) {
           final currentValue = snapshot.data?['yaw'] ?? 0.0;
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-            decoration: BoxDecoration(
-              color: lineClr.withValues(alpha: isLight ? 0.10 : 0.20),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: lineClr.withValues(alpha: 0.4),
-                width: 1,
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: lineClr, shape: BoxShape.circle),
               ),
-            ),
-            child: Text(
-              '${currentValue.toStringAsFixed(1)}°',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: lineClr,
-                fontSize: 12,
+              const SizedBox(width: 6),
+              Text(
+                '${currentValue.toStringAsFixed(1)}°',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: isLight
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFFF1F5F9),
+                  fontSize: 13,
+                ),
               ),
-            ),
+            ],
           );
         },
       ),

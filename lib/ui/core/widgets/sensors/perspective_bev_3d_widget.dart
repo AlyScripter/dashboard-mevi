@@ -941,7 +941,9 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
                         liveWaypoints: effectiveWaypoints,
                         isLiveMode: _isLiveMode && isLiveConnected,
                         liveWaypointsEndDistance: _liveWaypointsEndDistance,
-                        liveRoadScene: _liveRoadScene,
+                        liveRoadScene: (_isLiveMode && isLiveConnected)
+                            ? _liveRoadScene
+                            : null,
                       ),
                     ),
                   ),
@@ -1195,7 +1197,7 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
     );
   }
 
-  /// 4. Panel Kontrol Navigasi Live di Bawah MEVI 3D (Gaya Glassmorphism Dashboard)
+  /// 4. Bottom live status & voice control bar
   Widget _buildScenarioControlBar(Size size, bool isLight, bool isLiveConnected) {
     return Positioned(
       bottom: 12,
@@ -1204,52 +1206,39 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
       child: Center(
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: isLight ? Colors.white : const Color(0xFF131B2B),
-            borderRadius: BorderRadius.circular(16),
+            color: isLight ? Colors.white : const Color(0xFF141922),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isLight
                   ? const Color(0xFFE2E8F0)
-                  : const Color(0xFF1E293B),
+                  : Colors.white.withValues(alpha: 0.08),
               width: 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: isLight
-                    ? const Color(0x0A0F172A)
-                    : Colors.black.withValues(alpha: 0.35),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: isLight
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0A0F172A),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Tombol LIVE ROS (Metode 1: Waypoint-Corridor)
               _buildLiveRosButton(isLight, isLiveConnected),
-              const SizedBox(width: 4),
-
-              // Divider Vertikal
               Container(
                 width: 1,
-                height: 20,
+                height: 16,
                 color: isLight
                     ? const Color(0xFFE2E8F0)
-                    : Colors.white.withValues(alpha: 0.12),
+                    : Colors.white.withValues(alpha: 0.08),
                 margin: const EdgeInsets.symmetric(horizontal: 4),
               ),
-              const SizedBox(width: 4),
-
-              // Tombol Speaker (Mute / Unmute Suara Navigasi Otonom)
               _buildSpeakerButton(isLight),
-
-              // CATATAN: Tombol-tombol contoh skenario jalan (1 Lurus, 2 Belok Kanan,
-              // 3 Belok Kiri, 4 Pertigaan, 5 Berhenti, dan AUTO) sengaja tidak dipanggil
-              // di sini sesuai kebutuhan user. Method pembangunnya (_buildScenarioButton
-              // & _buildAutoButton) tetap dipertahankan di bawah ini agar sewaktu-waktu
-              // jika dibutuhkan tinggal disisipkan kembali ke Row ini.
             ],
           ),
         ),
@@ -1263,18 +1252,10 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
         ? const Color(0xFF10B981)
         : const Color(0xFFF59E0B);
     final Color textColor = isLiveConnected
-        ? (isLight ? const Color(0xFF15803D) : const Color(0xFF4ADE80))
-        : (isLight ? const Color(0xFFB45309) : const Color(0xFFFBBF24));
-    final Color bgColor = isLiveConnected
-        ? (isLight ? const Color(0xFFF0FDF4) : const Color(0x1A10B981))
-        : (isLight ? const Color(0xFFFFFBEB) : const Color(0x1AF59E0B));
-    final Color borderColor = isLiveConnected
-        ? (isLight
-            ? const Color(0xFFBBF7D0)
-            : const Color(0xFF10B981).withValues(alpha: 0.4))
-        : (isLight
-            ? const Color(0xFFFDE68A)
-            : const Color(0xFFF59E0B).withValues(alpha: 0.4));
+        ? (isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9))
+        : (isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8));
+    final Color metaColor =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
 
     return Material(
       color: Colors.transparent,
@@ -1298,68 +1279,38 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
             playVoice: true,
           );
         },
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? bgColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected ? borderColor : Colors.transparent,
-              width: 1.0,
-            ),
-          ),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 7,
-                height: 7,
+                width: 6,
+                height: 6,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: dotColor,
-                  boxShadow: [
-                    BoxShadow(
-                      color: dotColor.withValues(alpha: 0.6),
-                      blurRadius: 5,
-                      spreadRadius: 1,
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               Text(
-                'LIVE ROS',
+                isLiveConnected ? 'Live ROS' : 'Waiting',
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected
-                      ? textColor
-                      : (isLight ? const Color(0xFF64748B) : Colors.white70),
-                  letterSpacing: 0.3,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: textColor,
                 ),
               ),
               if (isSelected && isLiveConnected) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: isLight
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0x2A10B981),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    '${_liveFrameIdx != null ? "#$_liveFrameIdx " : ""}${_liveWaypoints?.length ?? 0}wp${_livePointCount > 0 ? " • ${_livePointCount}pts" : ""} • ${_liveRoadScene != null ? (_roadHoldCount > 0 ? "jalan tahan ${_roadHoldCount}f" : "jalan ada") : "tanpa jalan"}',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      color: isLight
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFF4ADE80),
-                    ),
+                const SizedBox(width: 8),
+                Text(
+                  '${_liveFrameIdx != null ? "#$_liveFrameIdx · " : ""}${_liveWaypoints?.length ?? 0} wp${_livePointCount > 0 ? " · $_livePointCount pts" : ""} · ${_liveRoadScene != null ? (_roadHoldCount > 0 ? "road hold ${_roadHoldCount}f" : "road ok") : "no road"}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: metaColor,
                   ),
                 ),
               ],
@@ -1494,21 +1445,17 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
   Widget _buildSpeakerButton(bool isLight) {
     final isMuted = _isVoiceMuted;
 
-    final Color activeColor =
-        isMuted ? const Color(0xFFEF4444) : const Color(0xFF2563EB);
-    final Color bgColor = isMuted
-        ? (isLight ? const Color(0xFFFEF2F2) : const Color(0x1AEF4444))
-        : (isLight ? const Color(0xFFEFF6FF) : const Color(0x1A2563EB));
-    final Color borderColor = isMuted
-        ? (isLight
-            ? const Color(0xFFFECACA)
-            : const Color(0xFFEF4444).withValues(alpha: 0.4))
-        : (isLight
-            ? const Color(0xFFBFDBFE)
-            : const Color(0xFF2563EB).withValues(alpha: 0.4));
-    final Color textColor = isMuted
+    final Color iconColor = isMuted
         ? (isLight ? const Color(0xFFDC2626) : const Color(0xFFF87171))
         : (isLight ? const Color(0xFF2563EB) : const Color(0xFF60A5FA));
+    final Color bgColor = isMuted
+        ? (isLight ? const Color(0xFFFEF2F2) : const Color(0x1AEF4444))
+        : (isLight
+            ? const Color(0xFFF8FAFC)
+            : Colors.white.withValues(alpha: 0.05));
+    final Color textColor = isMuted
+        ? (isLight ? const Color(0xFFDC2626) : const Color(0xFFF87171))
+        : (isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9));
 
     return Tooltip(
       message: isMuted ? 'Unmute Navigation Voice' : 'Mute Navigation Voice',
@@ -1521,17 +1468,12 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
               _isVoiceMuted = VoiceNavigationService().isMuted;
             });
           },
-          borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: borderColor,
-                width: 1.0,
-              ),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1539,16 +1481,15 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
                 Icon(
                   isMuted ? LucideIcons.volumeX : LucideIcons.volume2,
                   size: 14,
-                  color: activeColor,
+                  color: iconColor,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
                 Text(
-                  isMuted ? 'MUTED' : 'VOICE',
+                  isMuted ? 'Muted' : 'Voice',
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                     color: textColor,
-                    letterSpacing: 0.2,
                   ),
                 ),
               ],
@@ -1559,14 +1500,13 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
     );
   }
 
-  /// 5. Switch Mode Kamera di Pojok Kanan Bawah
-  /// Mengganti mode secara instan antara Kamera Ikut (Chase) dan Kamera Bebas (Free Orbit).
+  /// 5. Camera mode toggle in bottom-right corner (Follow Cam / Free Orbit)
   Widget _buildCameraModeSelector(bool isLight) {
     final isFree = _cameraMode == BevCameraMode.free;
 
     return Positioned(
       bottom: 12,
-      right: 18,
+      right: 16,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1582,91 +1522,78 @@ class _PerspectiveBev3DWidgetState extends State<PerspectiveBev3DWidget>
               }
             });
           },
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: isLight ? Colors.white : const Color(0xFF131B2B),
-              borderRadius: BorderRadius.circular(16),
+              color: isLight ? Colors.white : const Color(0xFF141922),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isLight
                     ? const Color(0xFFE2E8F0)
-                    : const Color(0xFF1E293B),
+                    : Colors.white.withValues(alpha: 0.08),
                 width: 1.0,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: isLight
-                      ? const Color(0x0A0F172A)
-                      : Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: isLight
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x0A0F172A),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Micro Icon Box
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: isLight
-                        ? const Color(0xFFEFF6FF)
-                        : const Color(0x1A2563EB),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Icon(
-                    isFree ? LucideIcons.orbit : LucideIcons.video,
-                    size: 14,
-                    color: const Color(0xFF2563EB),
-                  ),
+                Icon(
+                  isFree ? LucideIcons.orbit : LucideIcons.video,
+                  size: 16,
+                  color: isLight
+                      ? const Color(0xFF2563EB)
+                      : const Color(0xFF60A5FA),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   _cameraMode.label,
                   style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: isLight ? const Color(0xFF0F172A) : Colors.white,
-                    letterSpacing: -0.1,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: isLight
+                        ? const Color(0xFF0F172A)
+                        : const Color(0xFFF1F5F9),
                   ),
                 ),
                 const SizedBox(width: 10),
-                // Pill switch toggle indicator
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 34,
-                  height: 20,
+                  duration: const Duration(milliseconds: 180),
+                  width: 32,
+                  height: 18,
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(9),
                     color: isFree
-                        ? const Color(0xFF2563EB)
+                        ? (isLight
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF60A5FA))
                         : (isLight
                             ? const Color(0xFFE2E8F0)
-                            : const Color(0xFF334155)),
+                            : Colors.white.withValues(alpha: 0.16)),
                   ),
                   child: AnimatedAlign(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeInOut,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
                     alignment:
                         isFree ? Alignment.centerRight : Alignment.centerLeft,
                     child: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: const BoxDecoration(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 3,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
+                        color: isFree && !isLight
+                            ? const Color(0xFF0C0F14)
+                            : Colors.white,
                       ),
                     ),
                   ),

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:dashboardmevi/core/theme/colors.dart';
 import 'package:dashboardmevi/ui/pages/depth3d/widgets/depth_3d_point_cloud_view.dart';
 
-/// DEPTH 3D Page — RGB-D camera point cloud + 360° LiDAR + 3D bounding boxes.
+/// Depth 3D Page — RGB-D camera point cloud + 3D bounding boxes.
 ///
-/// Mirrors the clean page shell of [CameraPage] / [LidarBevPage] without the
-/// bottom-left destination card so the 3D visualization remains unobstructed.
+/// Matches the quiet instrumental page shell of Data & LiDAR 3D BEV
+/// without the bottom-left destination card so the 3D viewport stays clear.
 class Depth3dPage extends StatelessWidget {
   const Depth3dPage({super.key});
 
@@ -14,106 +13,83 @@ class Depth3dPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    final cardBg = isLight ? Colors.white : AppColors.glassNavyTint;
+    final pageBg = isLight ? const Color(0xFFF8FAFC) : const Color(0xFF0C0F14);
+    final cardBg = isLight ? Colors.white : const Color(0xFF141922);
     final cardBorder = isLight
         ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.65);
-    final cardShadow = isLight
-        ? const Color(0x0A0F172A)
-        : Colors.black.withValues(alpha: 0.35);
-
-    final frameBg = isLight ? Colors.white : AppColors.glassSurface;
-    final frameBorder = isLight
-        ? const Color(0xFFE2E8F0)
-        : AppColors.glassBlueBorder.withValues(alpha: 0.45);
+        : Colors.white.withValues(alpha: 0.08);
+    final cardShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x080F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
+    final textPrimary =
+        isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+    final textSecondary =
+        isLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
-        decoration: BoxDecoration(
-          color: isLight ? const Color(0xFFF8FAFC) : null,
-          gradient: isLight
-              ? null
-              : const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF12161F), Color(0xFF0A0D13)],
-                ),
-        ),
-        padding: const EdgeInsets.only(left: 12, right: 12, top: 10, bottom: 8),
+        color: pageBg,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Top Bar: matching CameraPage & LidarBevPage header card
+            // Top Bar: quiet instrumental header card matching Data & LiDAR pages
             Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    height: 54,
+                    height: 56,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
+                      horizontal: 16,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
                       color: cardBg,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: cardBorder, width: 1.0),
-                      boxShadow: [
-                        BoxShadow(
-                          color: cardShadow,
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      boxShadow: cardShadows,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: isLight
-                                ? const Color(0xFFEFF6FF)
-                                : const Color(0x1A7DB4FF),
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          child: Icon(
-                            LucideIcons.box,
-                            size: 19,
-                            color: isLight
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFF7DB4FF),
-                          ),
+                        Icon(
+                          LucideIcons.box,
+                          size: 16,
+                          color: isLight
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFF60A5FA),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'DEPTH 3D',
+                              'Depth 3D',
                               style: TextStyle(
-                                fontSize: 14.0,
-                                height: 1.15,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.3,
-                                color: isLight
-                                    ? const Color(0xFF0F172A)
-                                    : AppColors.glassTextPrimary,
+                                fontSize: 14,
+                                height: 1.2,
+                                fontWeight: FontWeight.w600,
+                                color: textPrimary,
                               ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               'RGB-D Point Cloud & 3D Fusion',
                               style: TextStyle(
-                                fontSize: 10.5,
-                                height: 1.15,
-                                fontWeight: FontWeight.w500,
-                                color: isLight
-                                    ? const Color(0xFF64748B)
-                                    : AppColors.glassTextSecondary,
+                                fontSize: 11,
+                                height: 1.2,
+                                fontWeight: FontWeight.w400,
+                                color: textSecondary,
                               ),
                             ),
                           ],
@@ -125,24 +101,18 @@ class Depth3dPage extends StatelessWidget {
               ),
             ),
 
-            // Full Depth 3D Viewport Frame
+            // Full Depth 3D Viewport Frame (nested radius 12 -> 8 with 4px padding)
             Expanded(
               child: Container(
-                padding: const EdgeInsets.all(5.0),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: frameBg,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: frameBorder, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: cardShadow,
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: cardBorder, width: 1.0),
+                  boxShadow: cardShadows,
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                   child: const Depth3dPointCloudView(),
                 ),
               ),
@@ -153,4 +123,3 @@ class Depth3dPage extends StatelessWidget {
     );
   }
 }
-

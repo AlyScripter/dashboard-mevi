@@ -503,15 +503,17 @@ class _LayoutDashboardState extends State<LayoutDashboard>
     final screenSize = MediaQuery.of(context).size;
     final isFullHD = screenSize.width >= 1900 && screenSize.height >= 1000;
 
-    final containerHeight = isLargeScreen ? 86.0 : 74.0;
-    final horizontalPadding = isLargeScreen ? 16.0 : 14.0;
-    final verticalPadding = isLargeScreen ? 12.0 : 10.0;
+    final containerHeight = isLargeScreen ? 76.0 : 68.0;
+    final horizontalPadding = isLargeScreen ? 16.0 : 12.0;
+    final verticalPadding = isLargeScreen ? 12.0 : 8.0;
     final maxWidth = isFullHD ? 420.0 : 360.0;
-    final cardBorderRadius = 18.0;
-    final iconSize = isLargeScreen ? 18.0 : 16.5;
-    // Light mode: teks slate-900 & slate-500 modern ala Edaca
-    final textColor = dark ? Colors.white : const Color(0xFF0F172A);
-    final subTextColor = dark ? Colors.white70 : const Color(0xFF64748B);
+    const cardBorderRadius = 12.0;
+    final iconSize = isLargeScreen ? 18.0 : 16.0;
+    final textColor = dark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+    final subTextColor = dark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF64748B);
+    final statusColor = _getRouteStatusColor();
 
     return GestureDetector(
       onTap: () {
@@ -520,53 +522,46 @@ class _LayoutDashboardState extends State<LayoutDashboard>
           _onNavSelect('maps');
         }
       },
-      child: GlassContainer(
+      child: Container(
         width: maxWidth,
         height: containerHeight,
         padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding,
           vertical: verticalPadding,
         ),
-        // Rounded rectangle modern 18px
-        borderRadius: cardBorderRadius,
-        blurSigma: 0,
-        // Light mode: putih solid + border halus #E2E8F0
-        tint: dark ? AppColors.glassNavyTint : Colors.white,
-        tintOpacity: 1.0,
-        borderColor: dark ? AppColors.glassBlueBorder : const Color(0xFFE2E8F0),
-        borderOpacity: 1.0,
-        borderWidth: 1.0,
-        boxShadow: [
-          BoxShadow(
-            color: dark ? const Color(0x40000000) : const Color(0x0C0F172A),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF141922) : Colors.white,
+          borderRadius: BorderRadius.circular(cardBorderRadius),
+          border: Border.all(
+            color: dark
+                ? Colors.white.withValues(alpha: 0.08)
+                : const Color(0xFFE2E8F0),
+            width: 1.0,
           ),
-        ],
+          boxShadow: dark
+              ? null
+              : const [
+                  BoxShadow(
+                    color: Color(0x0A0F172A),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+        ),
         child: Row(
           children: [
             Container(
-              width: isLargeScreen ? 42 : 38,
-              height: isLargeScreen ? 42 : 38,
+              width: isLargeScreen ? 36 : 32,
+              height: isLargeScreen ? 36 : 32,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                gradient: dark
-                    ? LinearGradient(
-                        colors: [
-                          _getRouteStatusColor().withValues(alpha: 0.9),
-                          _getRouteStatusColor().withValues(alpha: 0.5),
-                        ],
-                      )
-                    : null,
-                color: dark
-                    ? null
-                    : _getRouteStatusColor().withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                color: statusColor.withValues(alpha: dark ? 0.16 : 0.12),
               ),
               child: Icon(
                 _getRouteStatusIcon(),
                 size: iconSize,
-                color: _getRouteStatusColor(),
+                color: statusColor,
               ),
             ),
             SizedBox(width: isLargeScreen ? 12 : 10),
@@ -582,7 +577,6 @@ class _LayoutDashboardState extends State<LayoutDashboard>
                       fontSize: isLargeScreen ? 13.5 : 12.5,
                       fontWeight: FontWeight.w600,
                       color: textColor,
-                      letterSpacing: -0.2,
                     ),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
@@ -623,26 +617,19 @@ class _LayoutDashboardState extends State<LayoutDashboard>
     );
   }
 
-  /// Build cancel button (Apple-style)
+  /// Build cancel button
   Widget _buildCancelButton({required bool isLargeScreen}) {
-    final buttonSize = isLargeScreen ? 38.0 : 34.0;
-    final iconSize = isLargeScreen ? 18.0 : 16.0;
+    final buttonSize = isLargeScreen ? 32.0 : 28.0;
+    final iconSize = isLargeScreen ? 16.0 : 14.0;
 
     return GestureDetector(
       onTap: _cancelNavigation,
       child: Container(
         width: buttonSize,
         height: buttonSize,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFF3B30), // Apple red
+        decoration: const BoxDecoration(
+          color: Color(0xFFEF4444),
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFF3B30).withValues(alpha: 0.2),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Icon(LucideIcons.x, size: iconSize, color: Colors.white),
       ),
@@ -677,7 +664,7 @@ class _LayoutDashboardState extends State<LayoutDashboard>
               fontSize: fontSize,
               fontWeight: FontWeight.w500,
               color: valueColor ?? Colors.black87,
-              letterSpacing: -0.2,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -735,17 +722,16 @@ class _LayoutDashboardState extends State<LayoutDashboard>
     final double rightPadding;
 
     if (cameraMode) {
-      // REVISI: disejajarkan presisi dengan top bar kamera dan lidar.
-      // Outer padding = 8.0, left/right margin = 12.0, height = 38.0.
-      topPadding = 8.0;
-      rightPadding = 12.0;
+      topPadding = 12.0;
+      rightPadding = 16.0;
     } else if (compactMode) {
-      // For DataPage - position higher to avoid collision with DataPageHeader
-      topPadding = isLargeScreen ? 16.0 : (isTablet ? 10.0 : 8.0);
-      rightPadding = isLargeScreen ? 20.0 : (isTablet ? 14.0 : 10.0);
+      // Align with 16px horizontal and 12px top padding of Camera, Depth3D, LiDAR, Data
+      topPadding = isLargeScreen ? 12.0 : (isTablet ? 10.0 : 8.0);
+      rightPadding = isLargeScreen ? 16.0 : (isTablet ? 14.0 : 10.0);
     } else {
+      // Align with SearchBarWidget (top) and HeadingHUD (right) on Maps
       topPadding = isLargeScreen ? 24.0 : 14.0;
-      rightPadding = isLargeScreen ? 36.0 : 16.0;
+      rightPadding = isLargeScreen ? 40.0 : 20.0;
     }
 
     return Positioned(

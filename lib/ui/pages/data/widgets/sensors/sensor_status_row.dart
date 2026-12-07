@@ -79,34 +79,32 @@ class SensorStatusRow extends StatelessWidget {
         // Layar sempit: scroll horizontal
         if (constraints.maxWidth < 650) {
           return SizedBox(
-            height: 110,
+            height: 88,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: metrics.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 10),
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
-                return MetricCard(metric: metrics[index]);
+                return SizedBox(
+                  width: 144,
+                  child: MetricCard(metric: metrics[index]),
+                );
               },
             ),
           );
         }
 
-        // Layar lebar / Full HD: distribusikan kartu merata
+        // Layar lebar / Full HD: distribusikan kartu merata pada grid 8px
         return SizedBox(
-          height: 110,
+          height: 88,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: metrics
-                .map(
-                  (m) => Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 5.0),
-                      child: MetricCard(metric: m),
-                    ),
-                  ),
-                )
-                .toList(),
+            children: [
+              for (int i = 0; i < metrics.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: MetricCard(metric: metrics[i])),
+              ],
+            ],
           ),
         );
       },
