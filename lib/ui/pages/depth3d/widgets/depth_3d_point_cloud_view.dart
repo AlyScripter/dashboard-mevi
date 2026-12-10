@@ -45,6 +45,15 @@ class _Depth3dLayers {
   }
 }
 
+/// Camera POV presets for Depth 3D viewer.
+enum Depth3dPovMode {
+  bev('BEV'),
+  perspective3d('3D');
+
+  final String label;
+  const Depth3dPovMode(this.label);
+}
+
 @immutable
 class _OrbitCam {
   final double azimuth;
@@ -53,12 +62,30 @@ class _OrbitCam {
   final double targetX;
   final double targetZ;
 
+  /// Full overhead Bird's-Eye View (~89.1°, gimbal-safe with +x pointing up).
+  static const _OrbitCam bev = _OrbitCam(
+    azimuth: math.pi,
+    elevation: 1.555,
+    distance: 15.0,
+    targetX: 8.9,
+    targetZ: 0.0,
+  );
+
+  /// Original low-angle 3D perspective looking forward from behind the vehicle.
+  static const _OrbitCam perspective3d = _OrbitCam(
+    azimuth: math.pi,
+    elevation: 0.26,
+    distance: 11.0,
+    targetX: 7.5,
+    targetZ: 0.35,
+  );
+
   const _OrbitCam({
     this.azimuth = math.pi,
-    this.elevation = 0.26,
-    this.distance = 11.0,
-    this.targetX = 7.5,
-    this.targetZ = 0.35,
+    this.elevation = 1.555,
+    this.distance = 15.0,
+    this.targetX = 8.9,
+    this.targetZ = 0.0,
   });
 
   _OrbitCam copyWith({
@@ -150,7 +177,10 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
 
   final ValueNotifier<CamCloudFrame?> _camCloud = ValueNotifier(null);
   final ValueNotifier<_BevFrameOverlayData?> _bevOverlay = ValueNotifier(null);
-  final ValueNotifier<_OrbitCam> _cam = ValueNotifier(const _OrbitCam());
+  final ValueNotifier<_OrbitCam> _cam = ValueNotifier(_OrbitCam.bev);
+  final ValueNotifier<Depth3dPovMode> _povMode = ValueNotifier(
+    Depth3dPovMode.bev,
+  );
   final ValueNotifier<Depth3dColorMode> _colorMode = ValueNotifier(
     Depth3dColorMode.rgbObject,
   );
@@ -163,7 +193,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   );
 
   final _Depth3dScratch _scratch = _Depth3dScratch();
-  double _pinchStartDist = 11.0;
+  double _pinchStartDist = 15.0;
 
   @override
   void initState() {
@@ -225,6 +255,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     _camCloud.dispose();
     _bevOverlay.dispose();
     _cam.dispose();
+    _povMode.dispose();
     _colorMode.dispose();
     _layers.dispose();
     _classColors.dispose();
@@ -323,7 +354,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
           final dEl = details.focalPointDelta.dy * 0.0065;
           _cam.value = c.copyWith(
             azimuth: c.azimuth + dAz,
-            elevation: (c.elevation + dEl).clamp(0.08, 1.52),
+            elevation: (c.elevation + dEl).clamp(0.08, 1.56),
             distance: nextDist,
           );
         },
@@ -411,11 +442,18 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                 child: _buildControlPanel(isLight),
               ),
 
-              // Bottom-right: Reset POV button
+              // Bottom-right: Quick BEV | 3D POV toggle + Reset POV button
               Positioned(
                 right: 12,
                 bottom: 12,
-                child: _buildResetPovButton(isLight),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildPovToggle(isLight),
+                    const SizedBox(width: 8),
+                    _buildResetPovButton(isLight),
+                  ],
+                ),
               ),
             ],
           ),
@@ -712,11 +750,81 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     );
   }
 
+  void _selectPovMode(Depth3dPovMode mode) {
+    _povMode.value = mode;
+    _cam.value =
+        mode == Depth3dPovMode.bev ? _OrbitCam.bev : _OrbitCam.perspective3d;
+  }
+
+  Widget _buildPovToggle(bool isLight) {
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
+    final panelBorder = isLight
+        ? const Color(0xFFE2E8F0)
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: panelBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: panelBorder),
+        boxShadow: panelShadows,
+      ),
+      child: ValueListenableBuilder<Depth3dPovMode>(
+        valueListenable: _povMode,
+        builder: (context, currentMode, _) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: Depth3dPovMode.values.map((mode) {
+              final active = mode == currentMode;
+              return GestureDetector(
+                onTap: () => _selectPovMode(mode),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? const Color(0xFF2563EB)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    mode.label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      color: active
+                          ? Colors.white
+                          : (isLight
+                              ? const Color(0xFF64748B)
+                              : const Color(0xFF94A3B8)),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildResetPovButton(bool isLight) {
     return Tooltip(
       message: 'Reset Camera POV',
       child: GestureDetector(
-        onTap: () => _cam.value = const _OrbitCam(),
+        onTap: () => _selectPovMode(_povMode.value),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(

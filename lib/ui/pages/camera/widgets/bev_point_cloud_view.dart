@@ -102,6 +102,20 @@ const Map<int, String> _fallbackClassNames = {
   5: 'Person',
 };
 
+/// Camera POV presets for LiDAR 3D BEV viewer.
+enum _LidarPovMode {
+  bev('BEV'),
+  perspective3d('3D');
+
+  final String label;
+  const _LidarPovMode(this.label);
+}
+
+const _CamState _camPresetBev = _CamState(math.pi, 1.4, 29.5);
+// 3D Chase POV matching Menu BEV (32° pitch from behind-above ego, road moves around car)
+const _CamState _camPreset3d = _CamState(math.pi, 0.56, 18.5);
+const Offset3 _camTarget3d = Offset3(7.8, 0.0, 0.0);
+
 /// Panjang mobil kanonik (meter) -- buat menghitung skala layar model ego.
 const double _egoLengthMeters = 4.2;
 
@@ -124,7 +138,7 @@ double _computeTargetX(
 
   final clampedMargin = bottomMargin.clamp(0.0, halfHeight * 0.4);
   final beta = math.tan(fovYRad / 2) * (1.0 - (clampedMargin / halfHeight));
-  final safeElevation = elevation.clamp(0.5, 1.5);
+  final safeElevation = elevation.clamp(0.25, 1.5);
   final sinE = math.sin(safeElevation);
   final cosE = math.cos(safeElevation);
   final denom = sinE + beta * cosE;
@@ -271,10 +285,9 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
   // Semua yang berubah tiap frame/gesture disimpan di notifier, BUKAN
   // setState -> pohon widget tidak di-rebuild, cuma painter yang repaint.
   final ValueNotifier<_BevFrameData?> _frame = ValueNotifier(null);
-  final ValueNotifier<_CamState> _cam = ValueNotifier(
-    // Default POV: sudut elevasi tinggi / top-down (~80.2 derajat dari atas)
-    // agar mobil ego dan area sekitar tampak jelas dan proporsional.
-    const _CamState(math.pi, 1.4, 29.5),
+  final ValueNotifier<_CamState> _cam = ValueNotifier(_camPresetBev);
+  final ValueNotifier<_LidarPovMode> _povMode = ValueNotifier(
+    _LidarPovMode.bev,
   );
   final ValueNotifier<double> _egoYaw = ValueNotifier(0);
   late final Listenable _egoListenable = Listenable.merge([_cam, _egoYaw]);
@@ -289,8 +302,9 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
 
   double _pinchStartDistance = 29.5;
 
-  // Hasil snapshot model 3D ego (kalau berhasil, WebView dibuang).
-  ui.Image? _egoImage;
+  // Hasil snapshot model 3D ego per POV (kalau berhasil, WebView dibuang).
+  ui.Image? _egoImageBev;
+  ui.Image? _egoImage3d;
 
   // Voice Navigation Assistant
   bool _isVoiceMuted = false;
@@ -343,8 +357,10 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
     _yawAnim.dispose();
     _frame.dispose();
     _cam.dispose();
+    _povMode.dispose();
     _egoYaw.dispose();
-    _egoImage?.dispose();
+    _egoImageBev?.dispose();
+    _egoImage3d?.dispose();
     VoiceNavigationService().stop();
     VoiceNavigationService().clearInstruction();
     super.dispose();
@@ -707,8 +723,10 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
   // Ego 3D
   // -------------------------------------------------------------------
 
-  Future<void> _onEgoSnapshot(Uint8List png) async {
-    if (_egoImage != null) return;
+  Future<void> _onEgoSnapshot(_LidarPovMode mode, Uint8List png) async {
+    final existing =
+        mode == _LidarPovMode.bev ? _egoImageBev : _egoImage3d;
+    if (existing != null) return;
     try {
       final codec = await ui.instantiateImageCodec(png);
       final fr = await codec.getNextFrame();
@@ -719,7 +737,13 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
       }
       // Setelah setState ini, Car3DViewerWidget (WebView2) dilepas dari
       // pohon widget -> proses WebView2 ikut dibebaskan.
-      setState(() => _egoImage = fr.image);
+      setState(() {
+        if (mode == _LidarPovMode.bev) {
+          _egoImageBev = fr.image;
+        } else {
+          _egoImage3d = fr.image;
+        }
+      });
     } catch (e) {
       debugPrint('BevPointCloudView: snapshot ego gagal didecode: $e');
     }
@@ -731,39 +755,49 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
     Size size,
     _CamState cs,
     double yaw,
+    _LidarPovMode mode,
   ) {
-    final targetX = _computeTargetX(cs.distance, cs.elevation, size);
+    final target = mode == _LidarPovMode.bev
+        ? Offset3(_computeTargetX(cs.distance, cs.elevation, size), 0, 0)
+        : _camTarget3d;
     final cam = _Camera(
       azimuth: cs.azimuth,
       elevation: cs.elevation,
       distance: cs.distance,
-      target: Offset3(targetX, 0, 0),
+      target: target,
     );
     const egoHeightCenter = 0.75; // separuh tinggi kanonik mobil
     final c = cam.project(0, 0, egoHeightCenter, size);
-    final r = cam.project(1.0, 0, egoHeightCenter, size);
+    // Measure lateral (+y) scale in 3D mode so pitch foreshortening doesn't shrink the car
+    final r = mode == _LidarPovMode.bev
+        ? cam.project(1.0, 0, egoHeightCenter, size)
+        : cam.project(0, 1.0, egoHeightCenter, size);
     if (c == null || r == null) return null;
 
     final pixelsPerMeter = (Offset(r.x, r.y) - Offset(c.x, c.y)).distance;
-    final sizePx = (pixelsPerMeter * _egoLengthMeters).clamp(
-      28.0,
-      _egoWebViewPx,
-    );
+    final scaleFactor = mode == _LidarPovMode.bev ? _egoLengthMeters : 2.25;
+    final maxPx = mode == _LidarPovMode.bev ? _egoWebViewPx : 155.0;
+    final sizePx = (pixelsPerMeter * scaleFactor).clamp(28.0, maxPx);
 
-    // Sudut layar (searah jarum jam, dari "atas layar") vektor arah hadap
-    // di tanah. Rumus sudah memperhitungkan azimuth kamera (drag-rotate)
-    // dan pemendekan vertikal akibat elevasi (k), sehingga hidung mobil
-    // sejajar dengan garis waypoint yang tergambar. k dibatasi >= 0.5
-    // supaya tidak berputar liar saat kamera hampir horizontal.
-    final k = math.sin(cs.elevation).abs().clamp(0.5, 1.0);
-    final g = yaw - cs.azimuth + math.pi;
-    final angle = math.atan2(-math.sin(g), math.cos(g) * k);
+    // Di mode 3D chase (seperti menu BEV), dunia/jalan/waypoint sudah berada
+    // di ego-frame (jalan yang bergerak mengikuti mobil), jadi mobil tetap tegak
+    // lurus (angle = 0) agar tidak terlihat miring/keseret saat berbelok.
+    // Di mode BEV top-down, rotasi mengikuti arah waypoint + orbit kamera.
+    final double angle;
+    if (mode == _LidarPovMode.perspective3d) {
+      angle = 0.0;
+    } else {
+      final k = math.sin(cs.elevation).abs().clamp(0.5, 1.0);
+      final g = yaw - cs.azimuth + math.pi;
+      angle = math.atan2(-math.sin(g), math.cos(g) * k);
+    }
 
     return (center: Offset(c.x, c.y), sizePx: sizePx, angle: angle);
   }
 
-  Widget _buildEgoBody(bool isLight) {
-    final img = _egoImage;
+  Widget _buildEgoBody(bool isLight, _LidarPovMode mode) {
+    final isBev = mode == _LidarPovMode.bev;
+    final img = isBev ? _egoImageBev : _egoImage3d;
 
     final Widget car = img != null
         ? RawImage(
@@ -774,14 +808,14 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
             filterQuality: FilterQuality.medium,
           )
         : Car3DViewerWidget(
-            key: const ValueKey('bev-ego-car'),
+            key: ValueKey(isBev ? 'bev-ego-car-top' : 'bev-ego-car-3d'),
             speed: 0,
             steeringAngle: _bevEgoYawFixDeg,
             height: _egoWebViewPx,
             width: _egoWebViewPx,
-            cameraOrbit: '0deg 20deg 105%', // hampir top-down
+            cameraOrbit: isBev ? '0deg 20deg 105%' : '0deg 50deg 86%',
             captureSnapshot: _egoUseSnapshot,
-            onSnapshot: _onEgoSnapshot,
+            onSnapshot: (png) => _onEgoSnapshot(mode, png),
           );
 
     // Mode terang: mobil ego berwarna putih, di atas latar putih hampir
@@ -840,34 +874,109 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
   }
 
   Widget _buildEgoOverlay(Size size, bool isLight) {
-    return AnimatedBuilder(
-      animation: _egoListenable,
-      // Body (WebView / gambar) dibuat sekali & dipakai ulang tiap tick
-      // animasi -> yang di-rebuild cuma Positioned + Transform.
-      child: IgnorePointer(child: _buildEgoBody(isLight)),
-      builder: (context, body) {
-        final g = _egoGeometry(size, _cam.value, _egoYaw.value);
-        final visible = g != null;
-        final geom = g ?? (center: Offset.zero, sizePx: 28.0, angle: 0.0);
-        final scale = geom.sizePx / _egoWebViewPx;
+    return ValueListenableBuilder<_LidarPovMode>(
+      valueListenable: _povMode,
+      builder: (context, mode, _) {
+        return AnimatedBuilder(
+          animation: _egoListenable,
+          // Body (WebView / gambar) dibuat sekali & dipakai ulang tiap tick
+          // animasi -> yang di-rebuild cuma Positioned + Transform.
+          child: IgnorePointer(child: _buildEgoBody(isLight, mode)),
+          builder: (context, body) {
+            final g = _egoGeometry(size, _cam.value, _egoYaw.value, mode);
+            final visible = g != null;
+            final geom = g ?? (center: Offset.zero, sizePx: 28.0, angle: 0.0);
+            final scale = geom.sizePx / _egoWebViewPx;
 
-        return Positioned(
-          left: geom.center.dx - _egoWebViewPx / 2,
-          top: geom.center.dy - _egoWebViewPx / 2,
-          width: _egoWebViewPx,
-          height: _egoWebViewPx,
-          // Offstage (bukan `if`) -> WebView TIDAK dihancurkan saat ego
-          // sesaat di belakang kamera.
-          child: Offstage(
-            offstage: !visible,
-            child: Transform.scale(
-              scale: scale,
-              alignment: Alignment.center,
-              child: Transform.rotate(angle: geom.angle, child: body),
-            ),
-          ),
+            return Positioned(
+              left: geom.center.dx - _egoWebViewPx / 2,
+              top: geom.center.dy - _egoWebViewPx / 2,
+              width: _egoWebViewPx,
+              height: _egoWebViewPx,
+              // Offstage (bukan `if`) -> WebView TIDAK dihancurkan saat ego
+              // sesaat di belakang kamera.
+              child: Offstage(
+                offstage: !visible,
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.center,
+                  child: Transform.rotate(angle: geom.angle, child: body),
+                ),
+              ),
+            );
+          },
         );
       },
+    );
+  }
+
+  void _selectPovMode(_LidarPovMode mode) {
+    _povMode.value = mode;
+    _cam.value =
+        mode == _LidarPovMode.bev ? _camPresetBev : _camPreset3d;
+  }
+
+  Widget _buildPovToggle(bool isLight) {
+    final panelBg = isLight ? Colors.white : const Color(0xFF141922);
+    final panelBorder = isLight
+        ? const Color(0xFFE2E8F0)
+        : Colors.white.withValues(alpha: 0.08);
+    final panelShadows = isLight
+        ? const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ]
+        : null;
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: panelBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: panelBorder),
+        boxShadow: panelShadows,
+      ),
+      child: ValueListenableBuilder<_LidarPovMode>(
+        valueListenable: _povMode,
+        builder: (context, currentMode, _) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: _LidarPovMode.values.map((mode) {
+              final active = mode == currentMode;
+              return GestureDetector(
+                onTap: () => _selectPovMode(mode),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? const Color(0xFF2563EB)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    mode.label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      color: active
+                          ? Colors.white
+                          : (isLight
+                              ? const Color(0xFF64748B)
+                              : const Color(0xFF94A3B8)),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          );
+        },
+      ),
     );
   }
 
@@ -898,8 +1007,8 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onDoubleTap: () {
-            // Reset ke default POV presisi
-            _cam.value = const _CamState(math.pi, 1.4, 29.5);
+            // Reset ke preset POV yang sedang aktif
+            _selectPovMode(_povMode.value);
           },
           onScaleStart: (_) => _pinchStartDistance = _cam.value.distance,
           onScaleUpdate: (details) {
@@ -932,6 +1041,7 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
                         painter: _PointCloudPainter(
                           frame: _frame,
                           cam: _cam,
+                          povMode: _povMode,
                           classColors: _classColors,
                           cache: _cache,
                           isLight: isLight,
@@ -1023,67 +1133,72 @@ class _BevPointCloudViewState extends State<BevPointCloudView>
                     ),
                   ),
 
-                  // Bottom Right: Reset POV quick button
+                  // Bottom Right: Quick BEV | 3D POV toggle + Reset POV button
                   Positioned(
                     right: 12,
                     bottom: 12,
-                    child: Tooltip(
-                      message: 'Reset Camera POV',
-                      child: GestureDetector(
-                        onTap: () {
-                          _cam.value = const _CamState(math.pi, 1.4, 29.5);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isLight
-                                ? Colors.white
-                                : const Color(0xFF141922),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isLight
-                                  ? const Color(0xFFE2E8F0)
-                                  : Colors.white.withValues(alpha: 0.08),
-                              width: 1,
-                            ),
-                            boxShadow: isLight
-                                ? const [
-                                    BoxShadow(
-                                      color: Color(0x0A0F172A),
-                                      blurRadius: 8,
-                                      offset: Offset(0, 2),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.focus,
-                                size: 16,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildPovToggle(isLight),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'Reset Camera POV',
+                          child: GestureDetector(
+                            onTap: () => _selectPovMode(_povMode.value),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
                                 color: isLight
-                                    ? const Color(0xFF2563EB)
-                                    : const Color(0xFF60A5FA),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Reset POV',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                                    ? Colors.white
+                                    : const Color(0xFF141922),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
                                   color: isLight
-                                      ? const Color(0xFF0F172A)
-                                      : const Color(0xFFF1F5F9),
+                                      ? const Color(0xFFE2E8F0)
+                                      : Colors.white.withValues(alpha: 0.08),
+                                  width: 1,
                                 ),
+                                boxShadow: isLight
+                                    ? const [
+                                        BoxShadow(
+                                          color: Color(0x0A0F172A),
+                                          blurRadius: 8,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
                               ),
-                            ],
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    LucideIcons.focus,
+                                    size: 16,
+                                    color: isLight
+                                        ? const Color(0xFF2563EB)
+                                        : const Color(0xFF60A5FA),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Reset POV',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: isLight
+                                          ? const Color(0xFF0F172A)
+                                          : const Color(0xFFF1F5F9),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
@@ -1498,6 +1613,7 @@ class _Camera {
 class _PointCloudPainter extends CustomPainter {
   final ValueListenable<_BevFrameData?> frame;
   final ValueListenable<_CamState> cam;
+  final ValueListenable<_LidarPovMode> povMode;
   final Map<int, Color> classColors;
   final _RenderCache cache;
   final bool isLight;
@@ -1507,10 +1623,11 @@ class _PointCloudPainter extends CustomPainter {
   _PointCloudPainter({
     required this.frame,
     required this.cam,
+    required this.povMode,
     required this.classColors,
     required this.cache,
     required this.isLight,
-  }) : super(repaint: Listenable.merge([frame, cam]));
+  }) : super(repaint: Listenable.merge([frame, cam, povMode]));
 
   static const _unknownColor = Color(0xFFBDBDBD);
   static const _waypointColor = Color(0xFFFFA726); // oranye, ala Open3D
@@ -1889,15 +2006,21 @@ class _PointCloudPainter extends CustomPainter {
     // Latar sudah digambar oleh Container induk (tidak perlu drawRect
     // lagi -> hemat satu fill layar penuh per paint).
     final cs = cam.value;
-    final targetX = _computeTargetX(cs.distance, cs.elevation, size);
+    final mode = povMode.value;
+    final target = mode == _LidarPovMode.bev
+        ? Offset3(_computeTargetX(cs.distance, cs.elevation, size), 0, 0)
+        : _camTarget3d;
     final camera = _Camera(
       azimuth: cs.azimuth,
       elevation: cs.elevation,
       distance: cs.distance,
-      target: Offset3(targetX, 0, 0),
+      target: target,
     );
 
-    _drawGroundGrid(canvas, size, camera, cs);
+    // Tampilkan cincin jarak tanah hanya pada mode BEV (hilangkan di mode 3D)
+    if (mode == _LidarPovMode.bev) {
+      _drawGroundGrid(canvas, size, camera, cs);
+    }
 
     final data = frame.value;
     if (data == null) return;
@@ -1907,6 +2030,7 @@ class _PointCloudPainter extends CustomPainter {
     // Titik: sudah dikelompokkan per kelas saat frame datang. Di sini
     // tinggal proyeksi ke buffer scratch yang dipakai ulang + 1 draw call
     // per kelas. Nol alokasi per titik.
+    _pointPaint.strokeWidth = mode == _LidarPovMode.bev ? 2.2 : 2.6;
     for (final g in data.groups) {
       final buf = cache.scratchFor(g.count * 2);
       final w = camera.projectBatch(g.xyz, g.count, buf, size);
@@ -1930,5 +2054,6 @@ class _PointCloudPainter extends CustomPainter {
       !identical(old.classColors, classColors) ||
       old.isLight != isLight ||
       !identical(old.frame, frame) ||
-      !identical(old.cam, cam);
+      !identical(old.cam, cam) ||
+      !identical(old.povMode, povMode);
 }
