@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:dashboardmevi/model/cam_cloud_frame.dart';
 import 'package:dashboardmevi/services/ros_service.dart';
+import 'package:dashboardmevi/ui/core/widgets/sensors/car_3d_viewer_widget.dart';
 
 /// Color modes for `/bev/camcloud` rendering.
 enum Depth3dColorMode {
@@ -62,29 +63,31 @@ class _OrbitCam {
   final double targetX;
   final double targetZ;
 
-  /// Full overhead Bird's-Eye View (~89.1°, gimbal-safe with +x pointing up).
+  /// Elevated Bird's-Eye View (~70° pitch) with ego reference at bottom and
+  /// minimal forward radial distortion.
   static const _OrbitCam bev = _OrbitCam(
     azimuth: math.pi,
-    elevation: 1.555,
-    distance: 15.0,
-    targetX: 8.9,
+    elevation: 1.22,
+    distance: 17.2,
+    targetX: 7.4,
     targetZ: 0.0,
   );
 
-  /// Original low-angle 3D perspective looking forward from behind the vehicle.
+  /// Closer low-angle 3D perspective positioned near the vehicle hood so the
+  /// depth point cloud fills the frame cleanly with minimal bottom margin.
   static const _OrbitCam perspective3d = _OrbitCam(
     azimuth: math.pi,
-    elevation: 0.26,
-    distance: 11.0,
-    targetX: 7.5,
-    targetZ: 0.35,
+    elevation: 0.23,
+    distance: 7.6,
+    targetX: 8.6,
+    targetZ: 0.45,
   );
 
   const _OrbitCam({
     this.azimuth = math.pi,
-    this.elevation = 1.555,
-    this.distance = 15.0,
-    this.targetX = 8.9,
+    this.elevation = 1.22,
+    this.distance = 18.0,
+    this.targetX = 6.5,
     this.targetZ = 0.0,
   });
 
@@ -193,7 +196,18 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
   );
 
   final _Depth3dScratch _scratch = _Depth3dScratch();
-  double _pinchStartDist = 15.0;
+  double _pinchStartDist = 18.0;
+
+  // Ego 3D car snapshot (same lightweight WebView->PNG pattern as LiDAR 3D BEV)
+  static const double _egoWebViewPx = 220.0;
+  static const double _egoLengthMeters = 3.8;
+  ui.Image? _egoImage;
+  late final Listenable _egoListenable = Listenable.merge([
+    _cam,
+    _povMode,
+    _camCloud,
+    _bevOverlay,
+  ]);
 
   @override
   void initState() {
@@ -260,6 +274,7 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     _layers.dispose();
     _classColors.dispose();
     _objectStyles.dispose();
+    _egoImage?.dispose();
     super.dispose();
   }
 
@@ -321,6 +336,137 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
     }
   }
 
+  Future<void> _onEgoSnapshot(Uint8List png) async {
+    if (_egoImage != null) return;
+    try {
+      final codec = await ui.instantiateImageCodec(png);
+      final fr = await codec.getNextFrame();
+      codec.dispose();
+      if (!mounted) {
+        fr.image.dispose();
+        return;
+      }
+      setState(() => _egoImage = fr.image);
+    } catch (e) {
+      debugPrint('Depth3dPointCloudView: ego snapshot decode failed: $e');
+    }
+  }
+
+  Widget _buildEgoBody(bool isLight) {
+    final img = _egoImage;
+
+    final Widget car = img != null
+        ? RawImage(
+            image: img,
+            width: _egoWebViewPx,
+            height: _egoWebViewPx,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+          )
+        : Car3DViewerWidget(
+            key: const ValueKey('depth3d-ego-car'),
+            speed: 0,
+            steeringAngle: 0,
+            height: _egoWebViewPx,
+            width: _egoWebViewPx,
+            cameraOrbit: '0deg 20deg 105%',
+            captureSnapshot: true,
+            onSnapshot: _onEgoSnapshot,
+          );
+
+    Widget shadow = const SizedBox.shrink();
+    if (isLight) {
+      shadow = img != null
+          ? Transform.translate(
+              offset: const Offset(0, 3),
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.mode(
+                    Color(0x8C000000),
+                    BlendMode.srcIn,
+                  ),
+                  child: RawImage(
+                    image: img,
+                    width: _egoWebViewPx,
+                    height: _egoWebViewPx,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.low,
+                  ),
+                ),
+              ),
+            )
+          : Center(
+              child: Container(
+                width: _egoWebViewPx * 0.42,
+                height: _egoWebViewPx * 0.72,
+                decoration: BoxDecoration(
+                  color: const Color(0x22000000),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x59000000),
+                      blurRadius: 18,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+              ),
+            );
+    }
+
+    return SizedBox(
+      width: _egoWebViewPx,
+      height: _egoWebViewPx,
+      child: Stack(alignment: Alignment.center, children: [shadow, car]),
+    );
+  }
+
+  Widget _buildEgoOverlay(Size size, bool isLight) {
+    return AnimatedBuilder(
+      animation: _egoListenable,
+      child: IgnorePointer(child: _buildEgoBody(isLight)),
+      builder: (context, body) {
+        final hasData = _camCloud.value != null || _bevOverlay.value != null;
+        final isBev = _povMode.value == Depth3dPovMode.bev;
+        if (!hasData || !isBev || size.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        final cs = _cam.value;
+        final camera = _Camera3d(cs, size);
+        // Position ego car forward so its front bumper meets the nearest ZED
+        // depth-cloud edge (~3.2m) cleanly without altering world point/box coordinates.
+        final c = camera.project(1.35, 0.0, 0.55);
+        final r = camera.project(1.35, 1.0, 0.55);
+        if (c == null || r == null) return const SizedBox.shrink();
+
+        final pixelsPerMeter = (r - c).distance;
+        final sizePx = (pixelsPerMeter * _egoLengthMeters).clamp(
+          36.0,
+          _egoWebViewPx,
+        );
+        final scale = sizePx / _egoWebViewPx;
+
+        final k = math.sin(cs.elevation).abs().clamp(0.5, 1.0);
+        final g = -cs.azimuth + math.pi;
+        final angle = math.atan2(-math.sin(g), math.cos(g) * k);
+
+        return Positioned(
+          left: c.dx - _egoWebViewPx / 2,
+          top: c.dy - _egoWebViewPx / 2,
+          width: _egoWebViewPx,
+          height: _egoWebViewPx,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.center,
+            child: Transform.rotate(angle: angle, child: body),
+          ),
+        );
+      },
+    );
+  }
+
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is PointerScrollEvent) {
       final dy = event.scrollDelta.dy;
@@ -360,23 +506,30 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
         },
         child: Container(
           color: isLight ? Colors.white : const Color(0xFF05070C),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Main 3D GPU-accelerated canvas
-              CustomPaint(
-                painter: _Depth3dPainter(
-                  camCloud: _camCloud,
-                  bevOverlay: _bevOverlay,
-                  cam: _cam,
-                  colorMode: _colorMode,
-                  layers: _layers,
-                  classColors: _classColors,
-                  objectStyles: _objectStyles,
-                  scratch: _scratch,
-                  isLight: isLight,
-                ),
-              ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = constraints.biggest;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Main 3D GPU-accelerated canvas
+                  CustomPaint(
+                    painter: _Depth3dPainter(
+                      camCloud: _camCloud,
+                      bevOverlay: _bevOverlay,
+                      cam: _cam,
+                      povMode: _povMode,
+                      colorMode: _colorMode,
+                      layers: _layers,
+                      classColors: _classColors,
+                      objectStyles: _objectStyles,
+                      scratch: _scratch,
+                      isLight: isLight,
+                    ),
+                  ),
+
+                  // Top-down 3D MEVI ego car overlay in BEV mode
+                  _buildEgoOverlay(size, isLight),
 
               // Empty-state prompt until any frame arrives
               ValueListenableBuilder<CamCloudFrame?>(
@@ -442,20 +595,22 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
                 child: _buildControlPanel(isLight),
               ),
 
-              // Bottom-right: Quick BEV | 3D POV toggle + Reset POV button
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildPovToggle(isLight),
-                    const SizedBox(width: 8),
-                    _buildResetPovButton(isLight),
-                  ],
-                ),
-              ),
-            ],
+                  // Bottom-right: Quick BEV | 3D POV toggle + Reset POV button
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildPovToggle(isLight),
+                        const SizedBox(width: 8),
+                        _buildResetPovButton(isLight),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -1024,6 +1179,7 @@ class _Depth3dPainter extends CustomPainter {
   final ValueListenable<CamCloudFrame?> camCloud;
   final ValueListenable<_BevFrameOverlayData?> bevOverlay;
   final ValueListenable<_OrbitCam> cam;
+  final ValueListenable<Depth3dPovMode> povMode;
   final ValueListenable<Depth3dColorMode> colorMode;
   final ValueListenable<_Depth3dLayers> layers;
   final ValueListenable<Map<int, Color>> classColors;
@@ -1035,6 +1191,7 @@ class _Depth3dPainter extends CustomPainter {
     required this.camCloud,
     required this.bevOverlay,
     required this.cam,
+    required this.povMode,
     required this.colorMode,
     required this.layers,
     required this.classColors,
@@ -1046,6 +1203,7 @@ class _Depth3dPainter extends CustomPainter {
             camCloud,
             bevOverlay,
             cam,
+            povMode,
             colorMode,
             layers,
             classColors,
@@ -1103,6 +1261,7 @@ class _Depth3dPainter extends CustomPainter {
     final mode = colorMode.value;
     final bev = bevOverlay.value;
     final cc = camCloud.value;
+    final isBev = povMode.value == Depth3dPovMode.bev;
 
     // 1. Camera RGB-D point cloud from /bev/camcloud
     if (lyr.showCamCloud && cc != null && cc.count > 0) {
@@ -1119,8 +1278,8 @@ class _Depth3dPainter extends CustomPainter {
       _drawWireframeBoxes(canvas, camera, bev.boxes);
     }
 
-    // 4. Ego RGB XYZ coordinate axes at (0, 0, 0) — only when stream data is active
-    if (cc != null || bev != null) {
+    // 4. Ego RGB XYZ axes in 3D mode (BEV mode renders the 3D MEVI car overlay)
+    if (!isBev && (cc != null || bev != null)) {
       _drawEgoAxes(canvas, camera);
     }
   }
