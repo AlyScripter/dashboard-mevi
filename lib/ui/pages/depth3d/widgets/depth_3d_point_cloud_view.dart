@@ -63,13 +63,12 @@ class _OrbitCam {
   final double targetX;
   final double targetZ;
 
-  /// Elevated Bird's-Eye View (~70° pitch) with ego reference at bottom and
-  /// minimal forward radial distortion.
+  /// Top-down Bird's-Eye View (~89° pitch) with ego car flush at bottom border.
   static const _OrbitCam bev = _OrbitCam(
     azimuth: math.pi,
-    elevation: 1.22,
+    elevation: 1.5533,
     distance: 17.2,
-    targetX: 7.4,
+    targetX: 7.95,
     targetZ: 0.0,
   );
 
@@ -85,9 +84,9 @@ class _OrbitCam {
 
   const _OrbitCam({
     this.azimuth = math.pi,
-    this.elevation = 1.22,
-    this.distance = 18.0,
-    this.targetX = 6.5,
+    this.elevation = 1.5533,
+    this.distance = 17.2,
+    this.targetX = 7.95,
     this.targetZ = 0.0,
   });
 
@@ -435,10 +434,10 @@ class _Depth3dPointCloudViewState extends State<Depth3dPointCloudView> {
 
         final cs = _cam.value;
         final camera = _Camera3d(cs, size);
-        // Position ego car forward so its front bumper meets the nearest ZED
-        // depth-cloud edge (~3.2m) cleanly without altering world point/box coordinates.
-        final c = camera.project(1.35, 0.0, 0.55);
-        final r = camera.project(1.35, 1.0, 0.55);
+        // Position ego car so its rear sits flush at the bottom frame border
+        // while its front bumper sits cleanly right behind the nearest ZED depth edge.
+        final c = camera.project(1.25, 0.0, 0.55);
+        final r = camera.project(1.25, 1.0, 0.55);
         if (c == null || r == null) return const SizedBox.shrink();
 
         final pixelsPerMeter = (r - c).distance;
